@@ -1,0 +1,32 @@
+name: Scalper Telegram Signal
+
+on:
+  workflow_dispatch:
+    inputs:
+      signal_message:
+        description: "Pesan sinyal/notifikasi (opsional)"
+        required: false
+        default: ""
+  schedule:
+    - cron: "0 * * * *"
+
+jobs:
+  send-signal:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Send Telegram signal
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python send_signal.py "${{ github.event.inputs.signal_message }}"
