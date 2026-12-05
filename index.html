@@ -978,17 +978,29 @@
       document.getElementById('chkAutoMt5').checked = true;
       clearInterval(state.mt5Timer);
       state.mt5Timer = setInterval(() => fetchPublicLive(true), 3000);
-    });
-    document.getElementById('syncMt5Btn').addEventListener('click', () => {
-      state.liveMode = 'mt5';
-      syncMt5Live();
-    });
-    document.getElementById('chkAutoMt5').addEventListener('change', e => {
-      clearInterval(state.mt5Timer);
-      if (e.target.checked) {
-        const hasUrl = document.getElementById('mt5BridgeUrl').value.trim() !== '';
-        if (hasUrl && state.liveMode !== 'public') {
-          syncMt5Live();
+    function startAutoLive3s() {
+  const chk = document.getElementById('chkAutoMt5');
+  const bridgeInput = document.getElementById('mt5BridgeUrl');
+  clearInterval(state.mt5Timer);
+
+  if (!chk || !chk.checked) return;
+
+  const rawUrl = bridgeInput ? bridgeInput.value.trim() : '';
+  const hasRealBridge = rawUrl !== '' && !rawUrl.includes('mt5-bridge-anda.com');
+
+  if (hasRealBridge && state.liveMode !== 'public') {
+    syncMt5Live();
+    state.mt5Timer = setInterval(syncMt5Live, 3000);
+  } else {
+    state.liveMode = 'public';
+    fetchPublicLive(false);
+    state.mt5Timer = setInterval(() => fetchPublicLive(true), 3000);
+  }
+}
+
+document.getElementById('chkAutoMt5').addEventListener('change', startAutoLive3s);
+startAutoLive3s();
+  
           state.mt5Timer = setInterval(syncMt5Live, 3000);
         } else {
           fetchPublicLive(false);
@@ -1113,10 +1125,14 @@
       state.hoverIdx = (x >= 0 && x <= chartW && viewLen > 0) ? Math.min(viewLen - 1, Math.max(0, Math.floor((x / chartW) * viewLen))) : -1;
       drawChart();
     });
-    canvasEl.addEventListener('mouseleave', () => { state.hoverIdx = -1; drawChart(); });
-    window.addEventListener('resize', drawChart);
+      canvasEl.addEventListener('mouseleave', () => { state.hoverIdx = -1; drawChart(); });
+  window.addEventListener('resize', drawChart);
 
-    initSimulation();
-  </script>
+  initSimulation();
+  if (typeof startAutoLive3s === 'function') {
+    startAutoLive3s();
+  }
+</script>
 </body>
 </html>
+
