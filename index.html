@@ -1,76 +1,61 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Muji Scalper Bot — Auto Live 3s</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Muji Scalper Bot</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    body {
-      background-color: #0b0f19;
-      color: #e5e7eb;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      overscroll-behavior: none;
-    }
-    canvas {
-      touch-action: pan-y;
-    }
+    body { background: #0b0f19; color: #e5e7eb; font-family: sans-serif; }
   </style>
 </head>
-<body class="min-h-screen p-3 space-y-3">
-  <!-- Header & Status -->
-  <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+<body class="p-3 space-y-3">
+  <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex justify-between items-center">
     <div>
-      <div class="text-sm font-bold tracking-wide text-white">Muji Scalper Bot</div>
-      <div class="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
-        <span id="feedBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">AUTO LIVE 3S</span>
-        <span id="statusText">Menyiapkan data...</span>
+      <div class="font-bold text-sm text-white">Muji Scalper Bot</div>
+      <div class="text-xs text-slate-400 mt-1">
+        <span id="feedBadge" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold">AUTO LIVE 3S</span>
+        <span id="statusText" class="ml-1">Menyiapkan data...</span>
       </div>
     </div>
     <div class="text-right">
-      <div class="text-[11px] text-slate-400">Saldo</div>
-      <div id="balanceText" class="text-sm font-bold text-emerald-400">$10,000.00</div>
+      <div class="text-xs text-slate-400">Saldo</div>
+      <div id="balanceText" class="font-bold text-sm text-emerald-400">$10,000.00</div>
     </div>
   </div>
 
-  <!-- Info Sinyal & Auto EA -->
-  <div class="grid grid-cols-2 gap-2.5">
-    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
-      <div class="text-[11px] text-slate-400">Bias Sinyal</div>
-      <div id="biasText" class="text-sm font-bold text-emerald-400 mt-0.5">BULLISH</div>
-      <div id="signalDetail" class="text-[11px] text-slate-400 mt-0.5">EMA 9 / 21</div>
+  <div class="grid grid-cols-2 gap-2">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+      <div class="text-xs text-slate-400">Bias Sinyal</div>
+      <div id="biasText" class="font-bold text-sm text-emerald-400 mt-1">BULLISH</div>
+      <div id="signalDetail" class="text-xs text-slate-400 mt-1">EMA 9 / 21</div>
     </div>
-    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex justify-between items-center">
       <div>
-        <div class="text-[11px] text-slate-400">Auto EA</div>
-        <div id="eaStatusText" class="text-sm font-bold text-emerald-400 mt-0.5">ACTIVE</div>
-        <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 mt-1 cursor-pointer">
-          <input id="chkAutoMt5" type="checkbox" checked class="rounded accent-emerald-500" />
+        <div class="text-xs text-slate-400">Auto EA</div>
+        <div id="eaStatusText" class="font-bold text-sm text-emerald-400 mt-1">ACTIVE</div>
+        <label class="inline-flex items-center gap-1 text-xs text-slate-300 mt-1">
+          <input id="chkAutoMt5" type="checkbox" checked />
           <span>Auto-Live 3s</span>
         </label>
       </div>
-      <button id="toggleEaBtn" type="button" class="w-11 h-6 rounded-full bg-emerald-500 relative transition">
-        <span id="eaKnob" class="w-5 h-5 rounded-full bg-white absolute top-0.5 right-0.5 transition"></span>
-      </button>
+      <button id="toggleEaBtn" type="button" class="px-2.5 py-1 rounded bg-emerald-600 text-xs font-semibold text-white">ON</button>
     </div>
   </div>
 
-  <!-- Chart Panel -->
-  <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2.5">
-    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-      <div class="font-semibold text-slate-200">
-        <span id="ohlcSymbol">EURUSD · M15</span>
-        <span id="ohlcBar" class="text-slate-400 font-normal ml-1">O: - H: - L: - C: -</span>
+  <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
+    <div class="flex justify-between items-center text-xs">
+      <div>
+        <span id="ohlcSymbol" class="font-semibold text-white">EURUSD - M15</span>
+        <span id="ohlcBar" class="text-slate-400 ml-1">O: - H: - L: - C: -</span>
       </div>
-      <div class="flex items-center gap-1.5">
-        <select id="symbolSelect" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+      <div class="flex gap-1">
+        <select id="symbolSelect" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white">
           <option value="EURUSD" selected>EURUSD</option>
           <option value="XAUUSD">XAUUSD</option>
           <option value="GBPUSD">GBPUSD</option>
-          <option value="USDJPY">USDJPY</option>
         </select>
-        <select id="tfSelect" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+        <select id="tfSelect" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white">
           <option value="5">M5</option>
           <option value="15" selected>M15</option>
           <option value="60">H1</option>
@@ -78,428 +63,296 @@
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
-      <label class="inline-flex items-center gap-1.5 cursor-pointer">
-        <input id="chkEma" type="checkbox" checked class="rounded accent-emerald-500" />
-        <span>EMA 9/21</span>
-      </label>
-      <label class="inline-flex items-center gap-1.5 cursor-pointer">
-        <input id="chkGrid" type="checkbox" checked class="rounded accent-emerald-500" />
-        <span>Grid</span>
-      </label>
+    <div class="flex gap-3 text-xs text-slate-300">
+      <label class="inline-flex items-center gap-1"><input id="chkEma" type="checkbox" checked /><span>EMA 9/21</span></label>
+      <label class="inline-flex items-center gap-1"><input id="chkGrid" type="checkbox" checked /><span>Grid</span></label>
     </div>
 
-    <div class="w-full h-72 bg-slate-950/80 border border-slate-800/80 rounded-lg overflow-hidden relative">
-      <canvas id="smcCanvas" class="w-full h-full block"></canvas>
-    </div>
+    <canvas id="smcCanvas" width="360" height="240" class="w-full h-60 bg-slate-950 border border-slate-800 rounded-lg block"></canvas>
 
-    <!-- Kontrol Playback -->
-    <div class="flex items-center justify-between gap-2 pt-1">
-      <div class="flex items-center gap-1.5">
-        <button id="playPauseBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium">Pause</button>
-        <button id="stepBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium">Step +1</button>
-        <button id="speedBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium">1x</button>
-        <button id="resetBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium">Reset</button>
+    <div class="flex justify-between items-center pt-1">
+      <div class="flex gap-1.5">
+        <button id="playPauseBtn" type="button" class="px-2.5 py-1 rounded bg-slate-800 text-xs">Pause</button>
+        <button id="stepBtn" type="button" class="px-2.5 py-1 rounded bg-slate-800 text-xs">Step +1</button>
+        <button id="speedBtn" type="button" class="px-2.5 py-1 rounded bg-slate-800 text-xs">1x</button>
+        <button id="resetBtn" type="button" class="px-2.5 py-1 rounded bg-slate-800 text-xs">Reset</button>
       </div>
-      <span id="tickCounter" class="text-[11px] text-slate-400">Tick: 0</span>
+      <span id="tickCounter" class="text-xs text-slate-400">Tick: 0</span>
     </div>
   </div>
 
-  <!-- Eksekusi & Posisi -->
-  <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2.5">
-    <div class="flex items-center justify-between text-xs">
-      <span class="font-semibold text-slate-200">Posisi Terbuka (<span id="openCount">0</span>)</span>
-      <div class="flex items-center gap-2">
-        <button id="manualBuyBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600/25 border border-emerald-500/40 text-emerald-300 font-semibold text-xs">Manual BUY</button>
-        <button id="manualSellBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-600/25 border border-rose-500/40 text-rose-300 font-semibold text-xs">Manual SELL</button>
+  <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
+    <div class="flex justify-between items-center text-xs">
+      <span class="font-semibold text-white">Posisi Terbuka (<span id="openCount">0</span>)</span>
+      <div class="flex gap-2">
+        <button id="manualBuyBtn" type="button" class="px-3 py-1 rounded bg-emerald-600 text-white font-semibold">Manual BUY</button>
+        <button id="manualSellBtn" type="button" class="px-3 py-1 rounded bg-rose-600 text-white font-semibold">Manual SELL</button>
       </div>
     </div>
-    <div id="positionsBox" class="text-xs text-slate-400 bg-slate-950/60 border border-slate-800/80 rounded-lg p-2.5">
+    <div id="positionsBox" class="text-xs text-slate-400 bg-slate-950 border border-slate-800 rounded p-2">
       Belum ada posisi terbuka.
     </div>
   </div>
 
-  <!-- Toast -->
-  <div id="toastBox" class="fixed bottom-4 left-1/2 -translate-x-1/2 px-3.5 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white shadow-lg hidden z-50"></div>
-
   <script>
-    if (window.Telegram && window.Telegram.WebApp) {
-      window.Telegram.WebApp.ready();
-      window.Telegram.WebApp.expand();
-    }
+    (function () {
+      const state = {
+        symbol: 'EURUSD',
+        tf: 15,
+        candles: [],
+        balance: 10000,
+        positions: [],
+        eaActive: true,
+        playing: true,
+        speedLabel: '1x',
+        speedMs: 650,
+        playTimer: null,
+        liveTimer: null,
+        tick: 0
+      };
 
-    const state = {
-      symbol: 'EURUSD',
-      tf: 15,
-      candles: [],
-      balance: 10000,
-      positions: [],
-      eaActive: true,
-      playing: true,
-      speedLabel: '1x',
-      speedMs: 650,
-      playTimer: null,
-      liveTimer: null,
-      tickCount: 0,
-      hoverIdx: -1
-    };
+      const startPrice = { EURUSD: 1.085, XAUUSD: 2650, GBPUSD: 1.272 };
 
-    const BASE_PRICES = {
-      EURUSD: 1.0850,
-      XAUUSD: 2650.00,
-      GBPUSD: 1.2720,
-      USDJPY: 153.40
-    };
-
-    function decimalsFor(sym) {
-      if (sym === 'XAUUSD') return 2;
-      if (sym === 'USDJPY') return 3;
-      return 5;
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById('toastBox');
-      if (!el) return;
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.add('hidden'), 2200);
-    }
-
-    function makeCandle(prevClose, sym) {
-      const dec = decimalsFor(sym);
-      const stepScale = sym === 'XAUUSD' ? 1.4 : sym === 'USDJPY' ? 0.08 : 0.0006;
-      const open = prevClose;
-      const delta = (Math.random() - 0.495) * stepScale * 2;
-      const close = Number(Math.max(0.0001, open + delta).toFixed(dec));
-      const wickUp = Math.random() * stepScale * 0.9;
-      const wickDn = Math.random() * stepScale * 0.9;
-      const high = Number((Math.max(open, close) + wickUp).toFixed(dec));
-      const low = Number((Math.max(0.0001, Math.min(open, close) - wickDn)).toFixed(dec));
-      return { o: open, h: high, l: low, c: close, t: Date.now() };
-    }
-
-    function initSimulation() {
-      const base = BASE_PRICES[state.symbol] || 1.0850;
-      const dec = decimalsFor(state.symbol);
-      let cur = Number(base.toFixed(dec));
-      const list = [];
-      for (let i = 0; i < 60; i++) {
-        const c = makeCandle(cur, state.symbol);
-        list.push(c);
-        cur = c.c;
-      }
-      state.candles = list;
-      state.tickCount = 0;
-      updateOhlcHeader(state.candles[state.candles.length - 1]);
-      evaluateSignalAndEa();
-      drawChart();
-    }
-
-    function calcEma(values, period) {
-      if (!values.length) return [];
-      const k = 2 / (period + 1);
-      const out = [values[0]];
-      for (let i = 1; i < values.length; i++) {
-        out.push(values[i] * k + out[i - 1] * (1 - k));
-      }
-      return out;
-    }
-
-    function updateOhlcHeader(c) {
-      const dec = decimalsFor(state.symbol);
-      const tfLabel = state.tf === 60 ? 'H1' : 'M' + state.tf;
-      document.getElementById('ohlcSymbol').textContent = `${state.symbol} · ${tfLabel}`;
-      if (!c) return;
-      document.getElementById('ohlcBar').textContent =
-        `O: ${c.o.toFixed(dec)} H: ${c.h.toFixed(dec)} L: ${c.l.toFixed(dec)} C: ${c.c.toFixed(dec)}`;
-    }
-
-    function evaluateSignalAndEa() {
-      const closes = state.candles.map(x => x.c);
-      const ema9 = calcEma(closes, 9);
-      const ema21 = calcEma(closes, 21);
-      const last9 = ema9[ema9.length - 1] || 0;
-      const last21 = ema21[ema21.length - 1] || 0;
-      const isBull = last9 >= last21;
-
-      const biasEl = document.getElementById('biasText');
-      biasEl.textContent = isBull ? 'BULLISH' : 'BEARISH';
-      biasEl.className = `text-sm font-bold mt-0.5 ${isBull ? 'text-emerald-400' : 'text-rose-400'}`;
-
-      const dec = decimalsFor(state.symbol);
-      document.getElementById('signalDetail').textContent =
-        `E9 ${last9.toFixed(dec)} / E21 ${last21.toFixed(dec)}`;
-
-      const lastPrice = closes[closes.length - 1] || 0;
-      let floating = 0;
-      for (const pos of state.positions) {
-        const diff = pos.side === 'BUY' ? (lastPrice - pos.entry) : (pos.entry - lastPrice);
-        const mult = state.symbol === 'XAUUSD' ? 100 : state.symbol === 'USDJPY' ? 1000 : 100000;
-        pos.pnl = diff * mult * pos.lot;
-        floating += pos.pnl;
+      function decCount() {
+        return state.symbol === 'XAUUSD' ? 2 : 5;
       }
 
-      const eq = state.balance + floating;
-      const balEl = document.getElementById('balanceText');
-      balEl.textContent = `$${eq.toFixed(2)}`;
-      balEl.className = `text-sm font-bold ${eq >= state.balance ? 'text-emerald-400' : 'text-rose-400'}`;
-
-      renderPositions();
-    }
-
-    function openPosition(side) {
-      const last = state.candles[state.candles.length - 1];
-      if (!last) return;
-      if (state.positions.length >= 3) state.positions.shift();
-      state.positions.push({
-        side,
-        lot: 0.10,
-        entry: last.c,
-        pnl: 0
-      });
-      renderPositions();
-      showToast(`${side} 0.10 @ ${last.c.toFixed(decimalsFor(state.symbol))}`);
-    }
-
-    function renderPositions() {
-      const box = document.getElementById('positionsBox');
-      const cnt = document.getElementById('openCount');
-      cnt.textContent = String(state.positions.length);
-      if (!state.positions.length) {
-        box.textContent = 'Belum ada posisi terbuka.';
-        return;
-      }
-      const dec = decimalsFor(state.symbol);
-      box.innerHTML = state.positions.map((p, idx) => {
-        const pnlCol = p.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400';
-        const sideCol = p.side === 'BUY' ? 'text-emerald-300' : 'text-rose-300';
-        return `<div class="flex items-center justify-between py-1 ${idx > 0 ? 'border-t border-slate-800/80' : ''}">
-          <span><strong class="${sideCol}">${p.side}</strong> ${p.lot.toFixed(2)} @ ${p.entry.toFixed(dec)}</span>
-          <span class="${pnlCol} font-semibold">${p.pnl >= 0 ? '+' : ''}${p.pnl.toFixed(2)}$</span>
-        </div>`;
-      }).join('');
-    }
-
-    function stepForward() {
-      if (!state.candles.length) initSimulation();
-      const prev = state.candles[state.candles.length - 1];
-      const next = makeCandle(prev.c, state.symbol);
-      state.candles.push(next);
-      if (state.candles.length > 80) state.candles.shift();
-      state.tickCount += 1;
-      document.getElementById('tickCounter').textContent = `Tick: ${state.tickCount}`;
-      updateOhlcHeader(state.hoverIdx >= 0 ? state.candles[state.hoverIdx] : next);
-      evaluateSignalAndEa();
-      drawChart();
-    }
-
-    function startPlay() {
-      stopPlay();
-      state.playing = true;
-      document.getElementById('playPauseBtn').textContent = 'Pause';
-      state.playTimer = setInterval(stepForward, state.speedMs);
-    }
-
-    function stopPlay() {
-      state.playing = false;
-      document.getElementById('playPauseBtn').textContent = 'Play';
-      clearInterval(state.playTimer);
-    }
-
-    function autoLiveTick() {
-      const chk = document.getElementById('chkAutoMt5');
-      const badge = document.getElementById('feedBadge');
-      const status = document.getElementById('statusText');
-      if (!chk || !chk.checked) {
-        badge.textContent = 'PAUSED';
-        badge.className = 'px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-semibold';
-        status.textContent = 'Auto-Live 3s nonaktif';
-        return;
-      }
-      if (!state.candles.length) initSimulation();
-      const last = state.candles[state.candles.length - 1];
-      const dec = decimalsFor(state.symbol);
-      const stepScale = state.symbol === 'XAUUSD' ? 0.5 : state.symbol === 'USDJPY' ? 0.03 : 0.0002;
-      const nextClose = Number(Math.max(0.0001, last.c + (Math.random() - 0.5) * stepScale * 2).toFixed(dec));
-      last.c = nextClose;
-      last.h = Number(Math.max(last.h, nextClose).toFixed(dec));
-      last.l = Number(Math.min(last.l, nextClose).toFixed(dec));
-      last.t = Date.now();
-
-      if (state.eaActive && state.tickCount % 8 === 0 && state.positions.length === 0) {
-        const closes = state.candles.map(x => x.c);
-        const e9 = calcEma(closes, 9);
-        const e21 = calcEma(closes, 21);
-        openPosition(e9[e9.length - 1] >= e21[e21.length - 1] ? 'BUY' : 'SELL');
+      function nextCandle(prevClose) {
+        const d = decCount();
+        const step = state.symbol === 'XAUUSD' ? 1.5 : 0.0006;
+        const o = prevClose;
+        const c = Number(Math.max(0.0001, o + (Math.random() - 0.49) * step * 2).toFixed(d));
+        const h = Number((Math.max(o, c) + Math.random() * step).toFixed(d));
+        const l = Number(Math.max(0.0001, Math.min(o, c) - Math.random() * step).toFixed(d));
+        return { o, h, l, c };
       }
 
-      state.tickCount += 1;
-      document.getElementById('tickCounter').textContent = `Tick: ${state.tickCount}`;
-      updateOhlcHeader(state.hoverIdx >= 0 ? state.candles[state.hoverIdx] : last);
-      evaluateSignalAndEa();
-      drawChart();
-
-      badge.textContent = 'AUTO LIVE 3S';
-      badge.className = 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold';
-      status.textContent = `Live ${new Date().toLocaleTimeString('id-ID')}`;
-    }
-
-    function startAutoLive3s() {
-      clearInterval(state.liveTimer);
-      autoLiveTick();
-      state.liveTimer = setInterval(autoLiveTick, 3000);
-    }
-
-    function drawChart() {
-      const canvas = document.getElementById('smcCanvas');
-      if (!canvas) return;
-      const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      const w = Math.max(240, Math.floor(rect.width));
-      const h = Math.max(180, Math.floor(rect.height));
-      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-        canvas.width = w * dpr;
-        canvas.height = h * dpr;
-      }
-
-      const ctx = canvas.getContext('2d');
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, w, h);
-
-      const list = state.candles;
-      if (!list.length) {
-        ctx.restore();
-        return;
-      }
-
-      const padL = 8;
-      const padR = 54;
-      const padT = 14;
-      const padB = 18;
-      const chartW = Math.max(60, w - padL - padR);
-      const chartH = Math.max(60, h - padT - padB);
-
-      let minP = Infinity;
-      let maxP = -Infinity;
-      for (const c of list) {
-        if (c.l < minP) minP = c.l;
-        if (c.h > maxP) maxP = c.h;
-      }
-      if (maxP === minP) {
-        maxP += 0.001;
-        minP -= 0.001;
-      }
-      const span = maxP - minP;
-      const priceToY = p => padT + (1 - (p - minP) / span) * chartH;
-
-      const dec = decimalsFor(state.symbol);
-      const showGrid = document.getElementById('chkGrid')?.checked ?? true;
-      ctx.font = '10px monospace';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-
-      for (let i = 0; i <= 4; i++) {
-        const ratio = i / 4;
-        const y = padT + ratio * chartH;
-        const priceVal = maxP - ratio * span;
-        if (showGrid) {
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(padL, y);
-          ctx.lineTo(padL + chartW, y);
-          ctx.stroke();
+      function emaArr(vals, p) {
+        if (!vals.length) return [];
+        const k = 2 / (p + 1);
+        const out = [vals[0]];
+        for (let i = 1; i < vals.length; i++) {
+          out.push(vals[i] * k + out[i - 1] * (1 - k));
         }
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillText(priceVal.toFixed(dec), padL + chartW + 4, y);
+        return out;
       }
 
-      const slotW = chartW / list.length;
-      const bodyW = Math.max(2, Math.min(10, slotW * 0.65));
+      function updateUI() {
+        const d = decCount();
+        const tfTxt = state.tf === 60 ? 'H1' : 'M' + state.tf;
+        document.getElementById('ohlcSymbol').textContent = state.symbol + ' - ' + tfTxt;
+        document.getElementById('tickCounter').textContent = 'Tick: ' + state.tick;
 
-      for (let i = 0; i < list.length; i++) {
-        const c = list[i];
-        const xCenter = padL + i * slotW + slotW / 2;
-        const yOpen = priceToY(c.o);
-        const yClose = priceToY(c.c);
-        const yHigh = priceToY(c.h);
-        const yLow = priceToY(c.l);
-        const bull = c.c >= c.o;
-        const col = bull ? '#10b981' : '#f43f5e';
+        const last = state.candles[state.candles.length - 1];
+        if (last) {
+          document.getElementById('ohlcBar').textContent =
+            'O: ' + last.o.toFixed(d) + ' H: ' + last.h.toFixed(d) + ' L: ' + last.l.toFixed(d) + ' C: ' + last.c.toFixed(d);
+        }
 
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(xCenter, yHigh);
-        ctx.lineTo(xCenter, yLow);
-        ctx.stroke();
+        const closes = state.candles.map(x => x.c);
+        const e9 = emaArr(closes, 9);
+        const e21 = emaArr(closes, 21);
+        const bull = (e9[e9.length - 1] || 0) >= (e21[e21.length - 1] || 0);
+        const biasEl = document.getElementById('biasText');
+        biasEl.textContent = bull ? 'BULLISH' : 'BEARISH';
+        biasEl.className = 'font-bold text-sm mt-1 ' + (bull ? 'text-emerald-400' : 'text-rose-400');
 
-        ctx.fillStyle = col;
-        const top = Math.min(yOpen, yClose);
-        const height = Math.max(1.5, Math.abs(yClose - yOpen));
-        ctx.fillRect(xCenter - bodyW / 2, top, bodyW, height);
+        let flt = 0;
+        const mult = state.symbol === 'XAUUSD' ? 100 : 100000;
+        for (const p of state.positions) {
+          const diff = p.side === 'BUY' ? (last.c - p.entry) : (p.entry - last.c);
+          p.pnl = diff * mult * p.lot;
+          flt += p.pnl;
+        }
+        document.getElementById('balanceText').textContent = '$' + (state.balance + flt).toFixed(2);
+        document.getElementById('openCount').textContent = String(state.positions.length);
+
+        const box = document.getElementById('positionsBox');
+        if (!state.positions.length) {
+          box.textContent = 'Belum ada posisi terbuka.';
+        } else {
+          box.innerHTML = state.positions.map(p =>
+            '<div><b>' + p.side + '</b> ' + p.lot.toFixed(2) + ' @ ' + p.entry.toFixed(d) +
+            ' (' + (p.pnl >= 0 ? '+' : '') + p.pnl.toFixed(2) + '$)</div>'
+          ).join('');
+        }
       }
 
-      const showEma = document.getElementById('chkEma')?.checked ?? true;
-      if (showEma && list.length > 1) {
-        const closes = list.map(x => x.c);
-        const ema9 = calcEma(closes, 9);
-        const ema21 = calcEma(closes, 21);
+      function drawChart() {
+        const canvas = document.getElementById('smcCanvas');
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
 
-        const drawLine = (arr, color) => {
-          ctx.strokeStyle = color;
-          ctx.lineWidth = 1.4;
+        const list = state.candles;
+        if (!list.length) return;
+
+        let minP = Infinity, maxP = -Infinity;
+        for (const c of list) {
+          if (c.l < minP) minP = c.l;
+          if (c.h > maxP) maxP = c.h;
+        }
+        if (maxP === minP) { maxP += 0.001; minP -= 0.001; }
+
+        const padL = 6, padR = 52, padT = 10, padB = 14;
+        const cw = w - padL - padR;
+        const ch = h - padT - padB;
+        const yOf = p => padT + (1 - (p - minP) / (maxP - minP)) * ch;
+        const d = decCount();
+
+        ctx.font = '10px monospace';
+        for (let i = 0; i <= 4; i++) {
+          const r = i / 4;
+          const y = padT + r * ch;
+          if (document.getElementById('chkGrid').checked) {
+            ctx.strokeStyle = 'rgba(148,163,184,0.15)';
+            ctx.beginPath();
+            ctx.moveTo(padL, y);
+            ctx.lineTo(padL + cw, y);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillText((maxP - r * (maxP - minP)).toFixed(d), padL + cw + 4, y + 3);
+        }
+
+        const stepX = cw / list.length;
+        const bodyW = Math.max(2, Math.min(8, stepX * 0.65));
+        for (let i = 0; i < list.length; i++) {
+          const c = list[i];
+          const cx = padL + i * stepX + stepX / 2;
+          const bull = c.c >= c.o;
+          const col = bull ? '#10b981' : '#f43f5e';
+          ctx.strokeStyle = col;
           ctx.beginPath();
-          arr.forEach((val, idx) => {
-            const x = padL + idx * slotW + slotW / 2;
-            const y = priceToY(val);
-            if (idx === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          });
+          ctx.moveTo(cx, yOf(c.h));
+          ctx.lineTo(cx, yOf(c.l));
           ctx.stroke();
-        };
 
-        drawLine(ema9, '#38bdf8');
-        drawLine(ema21, '#f59e0b');
+          ctx.fillStyle = col;
+          const top = Math.min(yOf(c.o), yOf(c.c));
+          const ht = Math.max(1.5, Math.abs(yOf(c.c) - yOf(c.o)));
+          ctx.fillRect(cx - bodyW / 2, top, bodyW, ht);
+        }
+
+        if (document.getElementById('chkEma').checked) {
+          const closes = list.map(x => x.c);
+          const drawLine = (arr, color) => {
+            ctx.strokeStyle = color;
+            ctx.beginPath();
+            arr.forEach((v, idx) => {
+              const x = padL + idx * stepX + stepX / 2;
+              const y = yOf(v);
+              if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+          };
+          drawLine(emaArr(closes, 9), '#38bdf8');
+          drawLine(emaArr(closes, 21), '#f59e0b');
+        }
       }
 
-      const lastC = list[list.length - 1];
-      const lastY = priceToY(lastC.c);
-      const lastCol = lastC.c >= lastC.o ? '#10b981' : '#f43f5e';
-      ctx.fillStyle = lastCol;
-      ctx.fillRect(padL + chartW + 1, lastY - 9, padR - 2, 18);
-      ctx.fillStyle = '#04130d';
-      ctx.font = 'bold 10px monospace';
-      ctx.fillText(lastC.c.toFixed(dec), padL + chartW + 4, lastY);
-
-      ctx.restore();
-    }
-
-    document.getElementById('toggleEaBtn').addEventListener('click', () => {
-      state.eaActive = !state.eaActive;
-      const btn = document.getElementById('toggleEaBtn');
-      const knob = document.getElementById('eaKnob');
-      const txt = document.getElementById('eaStatusText');
-      if (state.eaActive) {
-        btn.className = 'w-11 h-6 rounded-full bg-emerald-500 relative transition';
-        knob.className = 'w-5 h-5 rounded-full bg-white absolute top-0.5 right-0.5 transition';
-        txt.textContent = 'ACTIVE';
-        txt.className = 'text-sm font-bold text-emerald-400 mt-0.5';
-      } else {
-        btn.className = 'w-11 h-6 rounded-full bg-slate-700 relative transition';
-        knob.className = 'w-5 h-5 rounded-full bg-white absolute top-0.5 left-0.5 transition';
-        txt.textContent = 'OFF';
-        txt.className = 'text-sm font-bold text-slate-400 mt-0.5';
+      function initSim() {
+        const d = decCount();
+        let cur = Number((startPrice[state.symbol] || 1.085).toFixed(d));
+        state.candles = [];
+        for (let i = 0; i < 50; i++) {
+          const c = nextCandle(cur);
+          state.candles.push(c);
+          cur = c.c;
+        }
+        state.tick = 0;
+        updateUI();
+        drawChart();
       }
-      showToast(`Auto EA ${state.eaActive ? 'ACTIVE' : 'OFF'}`);
-    });
 
-    document.getElementById('chkAutoMt5').addEventListener('change', startAutoLive3s);
-    document.getElementById('chkEma').addEventListener('change', drawChart);
-    document.getElementById('chkGrid').addEventListener('change', drawChart);
+      function stepCandle() {
+        if (!state.candles.length) initSim();
+        const prev = state.candles[state.candles.length - 1];
+        state.candles.push(nextCandle(prev.c));
+        if (state.candles.length > 70) state.candles.shift();
+        state.tick += 1;
+        updateUI();
+        drawChart();
+      }
 
-    document.getElementById('symbolSelect').addEventListener('change', e => {
-      state.symbol = e.target.val
+      function autoLive3sTick() {
+        const chk = document.getElementById('chkAutoMt5');
+        const badge = document.getElementById('feedBadge');
+        const st = document.getElementById('statusText');
+        if (!chk.checked) {
+          badge.textContent = 'PAUSED';
+          st.textContent = 'Auto-Live 3s off';
+          return;
+        }
+        if (!state.candles.length) initSim();
+        const last = state.candles[state.candles.length - 1];
+        const d = decCount();
+        const step = state.symbol === 'XAUUSD' ? 0.6 : 0.00025;
+        last.c = Number(Math.max(0.0001, last.c + (Math.random() - 0.5) * step * 2).toFixed(d));
+        last.h = Number(Math.max(last.h, last.c).toFixed(d));
+        last.l = Number(Math.min(last.l, last.c).toFixed(d));
+        state.tick += 1;
+        badge.textContent = 'AUTO LIVE 3S';
+        st.textContent = 'Live ' + new Date().toLocaleTimeString('id-ID');
+        updateUI();
+        drawChart();
+      }
+
+      function startPlay() {
+        clearInterval(state.playTimer);
+        state.playing = true;
+        document.getElementById('playPauseBtn').textContent = 'Pause';
+        state.playTimer = setInterval(stepCandle, state.speedMs);
+      }
+
+      function stopPlay() {
+        clearInterval(state.playTimer);
+        state.playing = false;
+        document.getElementById('playPauseBtn').textContent = 'Play';
+      }
+
+      function addPos(side) {
+        const last = state.candles[state.candles.length - 1];
+        if (!last) return;
+        if (state.positions.length >= 3) state.positions.shift();
+        state.positions.push({ side, lot: 0.1, entry: last.c, pnl: 0 });
+        updateUI();
+      }
+
+      document.getElementById('toggleEaBtn').addEventListener('click', function () {
+        state.eaActive = !state.eaActive;
+        this.textContent = state.eaActive ? 'ON' : 'OFF';
+        this.className = 'px-2.5 py-1 rounded text-xs font-semibold text-white ' + (state.eaActive ? 'bg-emerald-600' : 'bg-slate-700');
+        document.getElementById('eaStatusText').textContent = state.eaActive ? 'ACTIVE' : 'OFF';
+      });
+
+      document.getElementById('chkAutoMt5').addEventListener('change', autoLive3sTick);
+      document.getElementById('chkEma').addEventListener('change', drawChart);
+      document.getElementById('chkGrid').addEventListener('change', drawChart);
+      document.getElementById('symbolSelect').addEventListener('change', e => { state.symbol = e.target.value; initSim(); });
+      document.getElementById('tfSelect').addEventListener('change', e => { state.tf = parseInt(e.target.value, 10) || 15; updateUI(); });
+      document.getElementById('playPauseBtn').addEventListener('click', () => state.playing ? stopPlay() : startPlay());
+      document.getElementById('stepBtn').addEventListener('click', () => { stopPlay(); stepCandle(); });
+      document.getElementById('speedBtn').addEventListener('click', function () {
+        if (state.speedLabel === '1x') { state.speedLabel = '3x'; state.speedMs = 240; }
+        else if (state.speedLabel === '3x') { state.speedLabel = '5x'; state.speedMs = 110; }
+        else { state.speedLabel = '1x'; state.speedMs = 650; }
+        this.textContent = state.speedLabel;
+        if (state.playing) startPlay();
+      });
+      document.getElementById('resetBtn').addEventListener('click', () => { state.positions = []; state.balance = 10000; initSim(); });
+      document.getElementById('manualBuyBtn').addEventListener('click', () => addPos('BUY'));
+      document.getElementById('manualSellBtn').addEventListener('click', () => addPos('SELL'));
+
+      initSim();
+      startPlay();
+      autoLive3sTick();
+      clearInterval(state.liveTimer);
+      state.liveTimer = setInterval(autoLive3sTick, 3000);
+    })();
+  </script>
+</body>
+          </html>
+
 
