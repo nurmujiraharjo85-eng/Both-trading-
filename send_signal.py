@@ -28,8 +28,19 @@ def send_telegram_message(message: str) -> None:
 if __name__ == "__main__":
     custom_text = " ".join(sys.argv[1:]).strip()
     signal_text = custom_text or (
-        "<b>🔔 Muji Scalper Alert</b>\n"
-        "Status: Uji coba koneksi GitHub → Telegram berhasil."
+                signal_text = custom_text or (
+            "<b>⚡ SCALPER SIGNAL (M1)</b>\n"
+            "Pair: <b>XAUUSD</b> | Arah: <b>🟢 BUY</b>\n"
+            "────────────────────\n"
+            "• EMA 9: <code>2651.40</code>\n"
+            "• EMA 21: <code>2648.90</code>\n"
+            "• Zona: <b>Demand M1</b>\n"
+            "────────────────────\n"
+            "• Entry: <code>2650.00</code>\n"
+            "• Stop Loss (SL): <code>2647.00</code>\n"
+            "• Take Profit 1 (TP1): <code>2653.50</code>"
     )
+    
+
     send_telegram_message(signal_text)
     print("Pesan berhasil dikirim ke Telegram.")
