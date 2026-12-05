@@ -964,9 +964,14 @@
         processBar(false);
         showToast(`MT5 Live tersinkron (${data.candles.length} candle)`);
       } catch (err) {
-        showToast('Gagal terhubung ke MT5 Bridge: ' + err.message);
-      }
+  if (base.includes('mt5-bridge-anda.com')) {
+    state.liveMode = 'public';
+    fetchPublicLive(true);
+    return;
+  }
+  showToast('Gagal terhubung ke MT5 Bridge: ' + err.message);
     }
+    
 
     document.getElementById('livePublicBtn').addEventListener('click', () => {
       fetchPublicLive(false);
