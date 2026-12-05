@@ -2,1128 +2,504 @@
 <html lang="id" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SMC + EMA Multi-TP — Terminal Trading MT5, Bot Telegram & EA</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Muji Scalper Bot — Auto Live 3s</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    body { font-family: 'Inter', sans-serif; background-color: #0b0f17; color: #e2e8f0; }
-    .mono { font-family: 'JetBrains Mono', monospace; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0f172a; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    body {
+      background-color: #0b0f19;
+      color: #e5e7eb;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior: none;
+    }
+    canvas {
+      touch-action: pan-y;
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-  <!-- Top Navbar -->
-  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
-        <i data-lucide="candlestick-chart" class="w-5 h-5"></i>
-      </div>
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">SMC + EMA Multi-TP Terminal</h1>
-          <span id="feedBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium">PREVIEW DATA</span>
-        </div>
-        <p class="text-[11px] text-slate-400">BigBeluga SMC + EMA 5/13 Multi-TP • Live MT5 Bridge & Telegram EA</p>
+<body class="min-h-screen p-3 space-y-3">
+  <!-- Header & Status -->
+  <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+    <div>
+      <div class="text-sm font-bold tracking-wide text-white">Muji Scalper Bot</div>
+      <div class="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
+        <span id="feedBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">AUTO LIVE 3S</span>
+        <span id="statusText">Menyiapkan data...</span>
       </div>
     </div>
-
-    <div class="flex flex-wrap items-center gap-2">
-      <select id="symbolSelect" class="bg-slate-800 border border-slate-700 text-xs rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-emerald-500">
-        <option value="BTCUSDT" selected>BTCUSDT</option>
-        <option value="ETHUSDT">ETHUSDT</option>
-        <option value="SOLUSDT">SOLUSDT</option>
-        <option value="XAUUSD">XAUUSD (Gold)</option>
-        <option value="EURUSD">EURUSD</option>
-        <option value="GBPUSD">GBPUSD</option>
-      </select>
-      <select id="tfSelect" class="bg-slate-800 border border-slate-700 text-xs rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-emerald-500">
-        <option value="1">M1</option>
-        <option value="5">M5</option>
-        <option value="15" selected>M15</option>
-        <option value="60">H1</option>
-        <option value="240">H4</option>
-      </select>
-
-      <div class="flex items-center bg-slate-800 border border-slate-700 rounded-lg p-0.5">
-        <button id="playPauseBtn" class="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white transition">
-          <i data-lucide="play" class="w-3.5 h-3.5"></i>
-          <span id="playPauseText">Play</span>
-        </button>
-        <button id="stepBtn" class="px-2.5 py-1 text-xs text-slate-300 hover:text-white transition">+1 Bar</button>
-        <button id="speedBtn" class="px-2 py-1 text-xs mono text-amber-400 hover:text-amber-300 transition">1x</button>
-        <button id="resetBtn" class="px-2 py-1 text-xs text-slate-400 hover:text-white transition" title="Reset">
-          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-        </button>
-      </div>
-
-      <button id="livePublicBtn" class="flex items-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-xs px-2.5 py-1.5 rounded-lg text-white font-medium transition">
-        <i data-lucide="radio" class="w-3.5 h-3.5"></i>
-        <span>Live HP</span>
-      </button>
-      <button id="importBtn" class="flex items-center gap-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs px-2.5 py-1.5 rounded-lg text-slate-200 transition">
-        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-        <span>Import MT5 CSV</span>
-      </button>
-    </div>
-  </header>
-
-  <!-- Account & Signal Metrics Bar -->
-  <section class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5 px-4 py-2.5 bg-slate-900/50 border-b border-slate-800">
-    <div class="bg-slate-800/60 border border-slate-800 rounded-lg px-3 py-2">
-      <div class="text-[11px] text-slate-400">Balance</div>
-      <div id="statBalance" class="text-sm font-semibold mono text-white">$10,000.00</div>
-    </div>
-    <div class="bg-slate-800/60 border border-slate-800 rounded-lg px-3 py-2">
-      <div class="text-[11px] text-slate-400">Equity</div>
-      <div id="statEquity" class="text-sm font-semibold mono text-emerald-400">$10,000.00</div>
-    </div>
-    <div class="bg-slate-800/60 border border-slate-800 rounded-lg px-3 py-2">
-      <div class="text-[11px] text-slate-400">SMC + EMA Trend</div>
-      <div id="statTrend" class="text-sm font-semibold text-emerald-400">BULLISH</div>
-    </div>
-    <div class="bg-slate-800/60 border border-slate-800 rounded-lg px-3 py-2">
-      <div class="text-[11px] text-slate-400">Last Signal</div>
-      <div id="statEvent" class="text-sm font-semibold mono text-slate-200">-</div>
-    </div>
-    <div class="bg-slate-800/60 border border-slate-800 rounded-lg px-3 py-2">
-      <div class="text-[11px] text-slate-400">Winrate / Trades</div>
-      <div id="statWinrate" class="text-sm font-semibold mono text-slate-200">0% (0)</div>
-    </div>
-    <div class="bg-slate-800/60 border border-slate-800 rounded-lg px-3 py-2 flex items-center justify-between">
-      <div>
-        <div class="text-[11px] text-slate-400">Auto EA</div>
-        <div id="eaStatusLabel" class="text-xs font-semibold text-emerald-400">ACTIVE</div>
-      </div>
-      <button id="toggleEaBtn" class="w-11 h-6 rounded-full bg-emerald-600 p-0.5 transition flex items-center justify-end">
-        <span class="w-5 h-5 rounded-full bg-white shadow"></span>
-      </button>
-    </div>
-  </section>
-
-  <!-- Main Workspace -->
-  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3">
-    <!-- Left: Chart + Positions -->
-    <div class="lg:col-span-8 flex flex-col gap-3">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex flex-col">
-        <div class="px-3 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex items-center gap-3 mono">
-            <span id="ohlcSymbol" class="font-bold text-white">EURUSD · M15</span>
-            <span id="ohlcReadout" class="text-slate-400">O: - H: - L: - C: -</span>
-          </div>
-          <div class="flex flex-wrap items-center gap-2.5 text-[11px]">
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="chkSwing" checked class="accent-emerald-500" /> SMC BOS/CHoCH</label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="chkOB" checked class="accent-emerald-500" /> Order Blocks</label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="chkEma" checked class="accent-emerald-500" /> EMA 5/13</label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="chkFVG" class="accent-emerald-500" /> FVG</label>
-            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="chkCandleCss" class="accent-emerald-500" /> Color Candles</label>
-          </div>
-        </div>
-        <div class="relative w-full h-[400px] sm:h-[450px] bg-[#090d16]">
-          <canvas id="smcCanvas" class="w-full h-full block cursor-crosshair"></canvas>
-        </div>
-      </div>
-
-      <!-- Positions & History -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-        <div class="flex items-center justify-between border-b border-slate-800 px-3 py-2">
-          <div class="flex gap-2">
-            <button data-tab="open" class="tab-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 text-white">Posisi Terbuka (<span id="openCount">0</span>)</button>
-            <button data-tab="history" class="tab-btn px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white">Riwayat Trade (<span id="histCount">0</span>)</button>
-          </div>
-          <div class="flex gap-2">
-            <button id="manualBuyBtn" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-600/30 transition">Manual BUY</button>
-            <button id="manualSellBtn" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-600/20 text-rose-400 border border-rose-500/30 hover:bg-rose-600/30 transition">Manual SELL</button>
-          </div>
-        </div>
-        <div id="tabOpen" class="overflow-x-auto max-h-56">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-slate-800/50 text-slate-400">
-              <tr>
-                <th class="px-3 py-2">Tipe</th>
-                <th class="px-3 py-2">Sinyal</th>
-                <th class="px-3 py-2">Lot</th>
-                <th class="px-3 py-2">Entry</th>
-                <th class="px-3 py-2">SL</th>
-                <th class="px-3 py-2">TP1 / Final</th>
-                <th class="px-3 py-2">PnL</th>
-                <th class="px-3 py-2 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="openPositionsBody" class="divide-y divide-slate-800/70 mono">
-              <tr><td colspan="8" class="px-3 py-4 text-center text-slate-500 font-sans">Belum ada posisi terbuka.</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div id="tabHistory" class="hidden overflow-x-auto max-h-56">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-slate-800/50 text-slate-400">
-              <tr>
-                <th class="px-3 py-2">Tipe</th>
-                <th class="px-3 py-2">Sinyal</th>
-                <th class="px-3 py-2">Lot</th>
-                <th class="px-3 py-2">Entry</th>
-                <th class="px-3 py-2">Close</th>
-                <th class="px-3 py-2">Status</th>
-                <th class="px-3 py-2 text-right">PnL</th>
-              </tr>
-            </thead>
-            <tbody id="historyBody" class="divide-y divide-slate-800/70 mono">
-              <tr><td colspan="7" class="px-3 py-4 text-center text-slate-500 font-sans">Belum ada riwayat trade.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- Right: Unified Settings + MT5 Live + Telegram Log -->
-    <div class="lg:col-span-4 flex flex-col gap-3">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-emerald-400"></i>
-            Confluence SMC + EMA & MT5
-          </h2>
-          <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">Unified</span>
-        </div>
-
-        <div class="text-xs">
-          <label class="block text-[11px] text-slate-400 mb-1">Mode Sinyal Entry</label>
-          <select id="inpSignalMode" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
-            <option value="confluence" selected>SMC + EMA Confluence</option>
-            <option value="ema">EMA Signal Only (5/13)</option>
-            <option value="smc">SMC Signals Only (BOS/CHoCH/OB)</option>
-            <option value="both">Both (Independent)</option>
-          </select>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2 text-xs">
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Fast EMA</label>
-            <input id="inpEmaFast" type="number" min="2" max="50" value="5" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 mono text-white" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Slow EMA</label>
-            <input id="inpEmaSlow" type="number" min="5" max="200" value="13" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 mono text-white" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">R:R Final</label>
-            <input id="inpRR" type="number" step="0.5" min="1" max="10" value="3.0" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 mono text-white" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">ATR SL Mult</label>
-            <input id="inpAtrMult" type="number" step="0.1" min="0.1" max="5" value="0.5" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 mono text-white" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Risk (%)</label>
-            <input id="inpRisk" type="number" step="0.1" min="0.1" max="10" value="1.0" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 mono text-white" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">OB Last</label>
-            <input id="inpObLast" type="number" min="1" max="15" value="5" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 mono text-white" />
-          </div>
-        </div>
-
-        <div class="pt-2 border-t border-slate-800 space-y-1.5">
-          <div class="flex items-center justify-between">
-            <label class="text-[11px] text-slate-400">MetaTrader 5 Bridge URL (Harga Live)</label>
-            <label class="flex items-center gap-1 text-[11px] text-sky-400 cursor-pointer">
-              <input type="checkbox" id="chkAutoMt5" class="accent-sky-500" /> Auto-Live 3s
-            </label>
-          </div>
-          <div class="flex gap-1.5">
-            <input id="mt5BridgeUrl" type="text" placeholder="https://mt5-bridge-anda.com" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs mono text-white focus:outline-none focus:border-emerald-500" />
-            <button id="syncMt5Btn" class="px-2.5 py-1.5 rounded-lg text-xs bg-sky-600 hover:bg-sky-500 text-white font-medium transition">Sync MT5</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Telegram & Webhook Live Feed -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex-1 flex flex-col min-h-[270px]">
-        <div class="flex items-center justify-between mb-2">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-            <i data-lucide="send" class="w-3.5 h-3.5 text-sky-400"></i>
-            Bot Telegram & EA Webhook JSON
-          </h2>
-          <button id="copyJsonBtn" class="text-[11px] px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-sky-400 transition">Copy JSON</button>
-        </div>
-        <div id="webhookLog" class="flex-1 overflow-y-auto space-y-2 max-h-[340px] pr-1 text-xs">
-          <div class="text-slate-500 text-center py-8">Menunggu sinyal SMC + EMA...</div>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <!-- Import CSV/JSON Modal -->
-  <div id="importModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-lg w-full p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-semibold text-white">Import Data Candle MetaTrader 5 (CSV / JSON)</h3>
-        <button id="closeImportModal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <p class="text-xs text-slate-400">Mendukung langsung file ekspor MT5 History Center (<code>&lt;DATE&gt;\t&lt;TIME&gt;\t&lt;OPEN&gt;\t&lt;HIGH&gt;\t&lt;LOW&gt;\t&lt;CLOSE&gt;\t&lt;TICKVOL&gt;</code>) atau JSON array.</p>
-      <textarea id="importTextarea" rows="6" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs mono text-slate-200 focus:outline-none focus:border-emerald-500" placeholder="2026.12.01&#9;08:00:00&#9;1.0840&#9;1.0855&#9;1.0835&#9;1.0850&#9;1200"></textarea>
-      <div id="importError" class="text-xs text-rose-400 hidden"></div>
-      <div class="flex justify-end gap-2">
-        <button id="cancelImportBtn" class="px-3 py-1.5 rounded-lg text-xs bg-slate-800 text-slate-300 hover:bg-slate-700">Batal</button>
-        <button id="applyImportBtn" class="px-3 py-1.5 rounded-lg text-xs bg-emerald-600 text-white hover:bg-emerald-500 font-medium">Terapkan Data MT5</button>
-      </div>
+    <div class="text-right">
+      <div class="text-[11px] text-slate-400">Saldo</div>
+      <div id="balanceText" class="text-sm font-bold text-emerald-400">$10,000.00</div>
     </div>
   </div>
 
-  <div id="toast" class="hidden fixed bottom-4 right-4 z-50 bg-slate-800 border border-slate-700 text-white text-xs px-3.5 py-2 rounded-lg shadow-lg"></div>
+  <!-- Info Sinyal & Auto EA -->
+  <div class="grid grid-cols-2 gap-2.5">
+    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+      <div class="text-[11px] text-slate-400">Bias Sinyal</div>
+      <div id="biasText" class="text-sm font-bold text-emerald-400 mt-0.5">BULLISH</div>
+      <div id="signalDetail" class="text-[11px] text-slate-400 mt-0.5">EMA 9 / 21</div>
+    </div>
+    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+      <div>
+        <div class="text-[11px] text-slate-400">Auto EA</div>
+        <div id="eaStatusText" class="text-sm font-bold text-emerald-400 mt-0.5">ACTIVE</div>
+        <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 mt-1 cursor-pointer">
+          <input id="chkAutoMt5" type="checkbox" checked class="rounded accent-emerald-500" />
+          <span>Auto-Live 3s</span>
+        </label>
+      </div>
+      <button id="toggleEaBtn" type="button" class="w-11 h-6 rounded-full bg-emerald-500 relative transition">
+        <span id="eaKnob" class="w-5 h-5 rounded-full bg-white absolute top-0.5 right-0.5 transition"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Chart Panel -->
+  <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2.5">
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="font-semibold text-slate-200">
+        <span id="ohlcSymbol">EURUSD · M15</span>
+        <span id="ohlcBar" class="text-slate-400 font-normal ml-1">O: - H: - L: - C: -</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <select id="symbolSelect" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+          <option value="EURUSD" selected>EURUSD</option>
+          <option value="XAUUSD">XAUUSD</option>
+          <option value="GBPUSD">GBPUSD</option>
+          <option value="USDJPY">USDJPY</option>
+        </select>
+        <select id="tfSelect" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+          <option value="5">M5</option>
+          <option value="15" selected>M15</option>
+          <option value="60">H1</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+      <label class="inline-flex items-center gap-1.5 cursor-pointer">
+        <input id="chkEma" type="checkbox" checked class="rounded accent-emerald-500" />
+        <span>EMA 9/21</span>
+      </label>
+      <label class="inline-flex items-center gap-1.5 cursor-pointer">
+        <input id="chkGrid" type="checkbox" checked class="rounded accent-emerald-500" />
+        <span>Grid</span>
+      </label>
+    </div>
+
+    <div class="w-full h-72 bg-slate-950/80 border border-slate-800/80 rounded-lg overflow-hidden relative">
+      <canvas id="smcCanvas" class="w-full h-full block"></canvas>
+    </div>
+
+    <!-- Kontrol Playback -->
+    <div class="flex items-center justify-between gap-2 pt-1">
+      <div class="flex items-center gap-1.5">
+        <button id="playPauseBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium">Pause</button>
+        <button id="stepBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium">Step +1</button>
+        <button id="speedBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium">1x</button>
+        <button id="resetBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium">Reset</button>
+      </div>
+      <span id="tickCounter" class="text-[11px] text-slate-400">Tick: 0</span>
+    </div>
+  </div>
+
+  <!-- Eksekusi & Posisi -->
+  <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2.5">
+    <div class="flex items-center justify-between text-xs">
+      <span class="font-semibold text-slate-200">Posisi Terbuka (<span id="openCount">0</span>)</span>
+      <div class="flex items-center gap-2">
+        <button id="manualBuyBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600/25 border border-emerald-500/40 text-emerald-300 font-semibold text-xs">Manual BUY</button>
+        <button id="manualSellBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-600/25 border border-rose-500/40 text-rose-300 font-semibold text-xs">Manual SELL</button>
+      </div>
+    </div>
+    <div id="positionsBox" class="text-xs text-slate-400 bg-slate-950/60 border border-slate-800/80 rounded-lg p-2.5">
+      Belum ada posisi terbuka.
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toastBox" class="fixed bottom-4 left-1/2 -translate-x-1/2 px-3.5 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white shadow-lg hidden z-50"></div>
 
   <script>
-    lucide.createIcons();
-
-    const SYMBOL_CFG = {
-      BTCUSDT: { base: 94200.0, step: 140.0,   digits: 2, binance: 'BTCUSDT' },
-      ETHUSDT: { base: 3420.00, step: 8.50,    digits: 2, binance: 'ETHUSDT' },
-      SOLUSDT: { base: 215.00,  step: 0.85,    digits: 2, binance: 'SOLUSDT' },
-      XAUUSD:  { base: 2645.00, step: 2.20,    digits: 2, binance: 'PAXGUSDT' },
-      EURUSD:  { base: 1.08450, step: 0.00045, digits: 5, binance: 'EURUSDT' },
-      GBPUSD:  { base: 1.26800, step: 0.00055, digits: 5, binance: '' },
-    };
-    const TF_BINANCE = { 1: '1m', 5: '5m', 15: '15m', 60: '1h', 240: '4h' };
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
 
     const state = {
-      symbol: 'BTCUSDT',
-      liveMode: 'none',
+      symbol: 'EURUSD',
       tf: 15,
       candles: [],
-      visibleCount: 0,
-      playing: false,
-      speedMs: 650,
-      speedLabel: '1x',
-      timer: null,
-      mt5Timer: null,
-      eaActive: true,
       balance: 10000,
       positions: [],
-      history: [],
-      logs: [],
-      lastJson: '',
-      hoverIdx: -1,
-      analysis: null,
+      eaActive: true,
+      playing: true,
+      speedLabel: '1x',
+      speedMs: 650,
+      playTimer: null,
+      liveTimer: null,
+      tickCount: 0,
+      hoverIdx: -1
     };
 
-    function makeRng(seedStr) {
-      let h = 2166136261 >>> 0;
-      for (let i = 0; i < seedStr.length; i++) {
-        h ^= seedStr.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      return function() {
-        h += 0x6D2B79F5;
-        let t = Math.imul(h ^ (h >>> 15), 1 | h);
-        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
+    const BASE_PRICES = {
+      EURUSD: 1.0850,
+      XAUUSD: 2650.00,
+      GBPUSD: 1.2720,
+      USDJPY: 153.40
+    };
+
+    function decimalsFor(sym) {
+      if (sym === 'XAUUSD') return 2;
+      if (sym === 'USDJPY') return 3;
+      return 5;
     }
 
-    function generateCandles(symbol, tf, total = 260) {
-      const cfg = SYMBOL_CFG[symbol];
-      const rng = makeRng(symbol + '_' + tf);
-      const candles = [];
-      let price = cfg.base, drift = 0;
-      const now = Math.floor(Date.now() / 1000);
-      for (let i = 0; i < total; i++) {
-        if (i % 16 === 0) drift = (rng() - 0.48) * cfg.step * 0.95;
-        const open = price;
-        const body = (rng() - 0.49) * cfg.step * 2.2 + drift;
-        const close = open + body;
-        const high = Math.max(open, close) + rng() * cfg.step * 1.25;
-        const low = Math.min(open, close) - rng() * cfg.step * 1.25;
-        candles.push({ time: now - (total - i) * tf * 60, open, high, low, close, volume: Math.round(500 + rng() * 2500) });
-        price = close;
-      }
-      return candles;
+    function showToast(msg) {
+      const el = document.getElementById('toastBox');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2200);
     }
 
-    function calcEMA(candles, period) {
+    function makeCandle(prevClose, sym) {
+      const dec = decimalsFor(sym);
+      const stepScale = sym === 'XAUUSD' ? 1.4 : sym === 'USDJPY' ? 0.08 : 0.0006;
+      const open = prevClose;
+      const delta = (Math.random() - 0.495) * stepScale * 2;
+      const close = Number(Math.max(0.0001, open + delta).toFixed(dec));
+      const wickUp = Math.random() * stepScale * 0.9;
+      const wickDn = Math.random() * stepScale * 0.9;
+      const high = Number((Math.max(open, close) + wickUp).toFixed(dec));
+      const low = Number((Math.max(0.0001, Math.min(open, close) - wickDn)).toFixed(dec));
+      return { o: open, h: high, l: low, c: close, t: Date.now() };
+    }
+
+    function initSimulation() {
+      const base = BASE_PRICES[state.symbol] || 1.0850;
+      const dec = decimalsFor(state.symbol);
+      let cur = Number(base.toFixed(dec));
+      const list = [];
+      for (let i = 0; i < 60; i++) {
+        const c = makeCandle(cur, state.symbol);
+        list.push(c);
+        cur = c.c;
+      }
+      state.candles = list;
+      state.tickCount = 0;
+      updateOhlcHeader(state.candles[state.candles.length - 1]);
+      evaluateSignalAndEa();
+      drawChart();
+    }
+
+    function calcEma(values, period) {
+      if (!values.length) return [];
       const k = 2 / (period + 1);
-      const out = [];
-      let prev = candles[0].close;
-      for (let i = 0; i < candles.length; i++) {
-        const val = i === 0 ? candles[0].close : candles[i].close * k + prev * (1 - k);
-        out.push(val);
-        prev = val;
+      const out = [values[0]];
+      for (let i = 1; i < values.length; i++) {
+        out.push(values[i] * k + out[i - 1] * (1 - k));
       }
       return out;
     }
 
-    function analyzeUnified(candles, opt) {
-      const n = candles.length;
-      if (n < 15) return { smcTrend: 0, lines: [], obs: [], fvgs: [], emaFast: [], emaSlow: [], markers: [], signals: [], atr: 0 };
-
-      const emaFast = calcEMA(candles, opt.emaFastLen);
-      const emaSlow = calcEMA(candles, opt.emaSlowLen);
-
-      const tr = [];
-      for (let i = 0; i < n; i++) {
-        if (i === 0) tr.push(candles[i].high - candles[i].low);
-        else {
-          const pc = candles[i - 1].close;
-          tr.push(Math.max(candles[i].high - candles[i].low, Math.abs(candles[i].high - pc), Math.abs(candles[i].low - pc)));
-        }
-      }
-      const atrArr = [];
-      let sum = 0;
-      for (let i = 0; i < n; i++) {
-        sum += tr[i];
-        if (i >= 14) sum -= tr[i - 14];
-        atrArr.push(sum / Math.min(i + 1, 14));
-      }
-
-      // SMC State
-      let trend = 0, start = 0, bos = null, choch = null, main = null, tempIdx = 0, loc = 0;
-      let up = candles[0].high, dn = candles[0].low;
-      const lines = [], obs = [], fvgs = [], markers = [], signals = [];
-      let activeBullLine = null, activeBearLine = null;
-
-      function findExtreme(isHigh, fromIdx, toIdx) {
-        const s = Math.max(0, fromIdx), e = Math.max(s, toIdx);
-        let best = s;
-        for (let k = s; k <= e; k++) {
-          if (isHigh && candles[k].high >= candles[best].high) best = k;
-          if (!isHigh && candles[k].low <= candles[best].low) best = k;
-        }
-        return best;
-      }
-
-      function addOB(bull, idx, atrVal) {
-        const c = candles[idx];
-        const top = bull ? Math.min(c.high, c.low + atrVal) : c.high;
-        const btm = bull ? c.low : Math.max(c.low, c.high - atrVal);
-        obs.unshift({ bull, top, btm, avg: (top + btm) / 2, startIdx: idx, vol: c.volume, isbb: false, touched: false, bullRatio: 0.45 + ((idx % 5) * 0.08) });
-      }
-
-      for (let i = 1; i < n; i++) {
-        const c = candles[i], prev = candles[i - 1], atr = atrArr[i];
-        let crossup = false, crossdn = false;
-        if (c.high > up) { up = c.high; dn = c.low; crossup = true; }
-        if (c.low < dn)  { up = c.high; dn = c.low; crossdn = true; }
-
-        let smcBuyEvt = false, smcSellEvt = false;
-
-        if (start === 0) {
-          bos = c.high; choch = c.low; loc = i; start = 1;
-          activeBullLine = { x1: i, x2: i, y: bos, txt: 'CHoCH', bull: true, style: 'dashed' };
-          activeBearLine = { x1: i, x2: i, y: choch, txt: 'CHoCH', bull: false, style: 'dashed' };
-          lines.push(activeBullLine, activeBearLine);
-        } else if (start === 1) {
-          if (c.low <= choch && c.close >= choch) {
-            activeBearLine.x2 = i; activeBearLine.style = 'dotted'; activeBearLine.txt = 'x';
-            choch = c.low; activeBearLine = { x1: i, x2: i, y: choch, txt: 'CHoCH', bull: false, style: 'dashed' };
-            lines.push(activeBearLine); smcBuyEvt = true;
-          } else if (c.high >= bos && c.close <= bos) {
-            activeBullLine.x2 = i; activeBullLine.style = 'dotted'; activeBullLine.txt = 'x';
-            bos = c.high; activeBullLine = { x1: i, x2: i, y: bos, txt: 'CHoCH', bull: true, style: 'dashed' };
-            lines.push(activeBullLine); smcSellEvt = true;
-          } else if (c.close <= choch) {
-            activeBearLine.x2 = i; activeBearLine.style = 'solid';
-            addOB(true, findExtreme(false, loc, i), atr);
-            trend = -1; choch = bos; bos = null; start = 2; loc = i; main = c.low; tempIdx = i; smcSellEvt = true;
-          } else if (c.close >= bos) {
-            activeBullLine.x2 = i; activeBullLine.style = 'solid';
-            addOB(false, findExtreme(true, loc, i), atr);
-            trend = 1; bos = null; start = 2; loc = i; main = c.high; tempIdx = i; smcBuyEvt = true;
-          }
-        } else {
-          if (trend === -1) {
-            if (c.low <= main) { main = c.low; tempIdx = i; }
-            if (bos === null && crossup && c.close > c.open && prev.close > prev.open) {
-              bos = main; loc = tempIdx;
-              activeBearLine = { x1: loc, x2: i, y: bos, txt: 'BOS', bull: false, style: 'dashed' };
-              lines.push(activeBearLine);
-            }
-            if (bos !== null) activeBearLine.x2 = i;
-            activeBullLine.x2 = i;
-            if (bos !== null && c.low <= bos && c.close >= bos) {
-              activeBearLine.x2 = i; activeBearLine.style = 'dotted'; activeBearLine.txt = 'x';
-              bos = c.low; activeBearLine = { x1: i, x2: i, y: bos, txt: 'BOS', bull: false, style: 'dashed' };
-              lines.push(activeBearLine); smcBuyEvt = true;
-            } else if (bos !== null && c.close <= bos) {
-              activeBearLine.x2 = i; activeBearLine.style = 'solid';
-              addOB(false, findExtreme(true, loc, i), atr);
-              const hiIdx = findExtreme(true, loc, i);
-              choch = candles[hiIdx].high; loc = hiIdx; bos = null;
-              activeBullLine = { x1: hiIdx, x2: i, y: choch, txt: 'CHoCH', bull: true, style: 'dashed' };
-              lines.push(activeBullLine); smcSellEvt = true;
-            } else if (c.high >= choch && c.close <= choch) {
-              activeBullLine.x2 = i; activeBullLine.style = 'dotted'; activeBullLine.txt = 'x';
-              choch = c.high; activeBullLine = { x1: i, x2: i, y: choch, txt: 'CHoCH', bull: true, style: 'dashed' };
-              lines.push(activeBullLine); smcSellEvt = true;
-            } else if (c.close >= choch) {
-              activeBullLine.x2 = i; activeBullLine.style = 'solid';
-              addOB(true, findExtreme(false, loc, i), atr);
-              const loIdx = findExtreme(false, loc, i);
-              choch = bos === null ? candles[loIdx].low : bos;
-              bos = null; trend = 1; main = c.high; loc = i; tempIdx = i;
-              activeBearLine = { x1: loIdx, x2: i, y: choch, txt: 'CHoCH', bull: false, style: 'dashed' };
-              lines.push(activeBearLine); smcBuyEvt = true;
-            }
-          } else {
-            if (c.high >= main) { main = c.high; tempIdx = i; }
-            if (bos === null && crossdn && c.close < c.open && prev.close < prev.open) {
-              bos = main; loc = tempIdx;
-              activeBullLine = { x1: loc, x2: i, y: bos, txt: 'BOS', bull: true, style: 'dashed' };
-              lines.push(activeBullLine);
-            }
-            if (bos !== null) activeBullLine.x2 = i;
-            activeBearLine.x2 = i;
-            if (bos !== null && c.high >= bos && c.close <= bos) {
-              activeBullLine.x2 = i; activeBullLine.style = 'dotted'; activeBullLine.txt = 'x';
-              bos = c.high; activeBullLine = { x1: i, x2: i, y: bos, txt: 'BOS', bull: true, style: 'dashed' };
-              lines.push(activeBullLine); smcSellEvt = true;
-            } else if (bos !== null && c.close >= bos) {
-              activeBullLine.x2 = i; activeBullLine.style = 'solid';
-              addOB(true, findExtreme(false, loc, i), atr);
-              const loIdx = findExtreme(false, loc, i);
-              choch = candles[loIdx].low; loc = loIdx; bos = null;
-              activeBearLine = { x1: loIdx, x2: i, y: choch, txt: 'CHoCH', bull: false, style: 'dashed' };
-              lines.push(activeBearLine); smcBuyEvt = true;
-            } else if (c.low <= choch && c.close >= choch) {
-              activeBearLine.x2 = i; activeBearLine.style = 'dotted'; activeBearLine.txt = 'x';
-              choch = c.low; activeBearLine = { x1: i, x2: i, y: choch, txt: 'CHoCH', bull: false, style: 'dashed' };
-              lines.push(activeBearLine); smcBuyEvt = true;
-            } else if (c.close <= choch) {
-              activeBearLine.x2 = i; activeBearLine.style = 'solid';
-              addOB(false, findExtreme(true, loc, i), atr);
-              const hiIdx = findExtreme(true, loc, i);
-              choch = bos === null ? candles[hiIdx].high : bos;
-              bos = null; trend = -1; main = c.low; loc = i; tempIdx = i;
-              activeBullLine = { x1: hiIdx, x2: i, y: choch, txt: 'CHoCH', bull: true, style: 'dashed' };
-              lines.push(activeBullLine); smcSellEvt = true;
-            }
-          }
-        }
-
-        // Order Block touch & mitigation
-        for (let k = obs.length - 1; k >= 0; k--) {
-          const ob = obs[k];
-          if (ob.startIdx >= i || ob.isbb) continue;
-          if (ob.bull) {
-            if (!ob.touched && c.low <= ob.top && c.close >= ob.btm) { ob.touched = true; smcBuyEvt = true; }
-            if (Math.min(c.close, c.open) < ob.btm) ob.isbb = true;
-          } else {
-            if (!ob.touched && c.high >= ob.btm && c.close <= ob.top) { ob.touched = true; smcSellEvt = true; }
-            if (Math.max(c.close, c.open) > ob.top) ob.isbb = true;
-          }
-        }
-
-        // FVG
-        if (i >= 2) {
-          const c2 = candles[i - 2];
-          if (c.low > c2.high) fvgs.unshift({ bull: true, top: c.low, btm: c2.high, startIdx: i - 2, mitigated: false });
-          if (c2.low > c.high) fvgs.unshift({ bull: false, top: c2.low, btm: c.high, startIdx: i - 2, mitigated: false });
-          for (let f = fvgs.length - 1; f >= 0; f--) {
-            const g = fvgs[f];
-            if (g.startIdx >= i - 1 || g.mitigated) continue;
-            if (g.bull && Math.min(c.close, c.open) < g.btm) g.mitigated = true;
-            if (!g.bull && Math.max(c.close, c.open) > g.top) g.mitigated = true;
-          }
-        }
-
-        // EMA Signal
-        const bullEma = emaFast[i] > emaSlow[i];
-        const prevBullEma = emaFast[i - 1] > emaSlow[i - 1];
-        const emaCross = bullEma !== prevBullEma;
-        const emaBuy = bullEma && emaCross && c.close > c.open;
-        const emaSell = !bullEma && emaCross && c.close < c.open;
-
-        let buyTrig = false, sellTrig = false;
-        if (opt.mode === 'confluence') {
-          buyTrig = emaBuy && (trend === 1 || smcBuyEvt);
-          sellTrig = emaSell && (trend === -1 || smcSellEvt);
-        } else if (opt.mode === 'ema') {
-          buyTrig = emaBuy; sellTrig = emaSell;
-        } else if (opt.mode === 'smc') {
-          buyTrig = smcBuyEvt; sellTrig = smcSellEvt;
-        } else {
-          buyTrig = emaBuy || smcBuyEvt; sellTrig = emaSell || smcSellEvt;
-        }
-
-        if (buyTrig) {
-          const sl = c.low - atr * opt.atrMult;
-          const risk = Math.max(c.close - sl, atr * 0.4);
-          const slF = c.close - risk;
-          const tpFinal = c.close + risk * opt.rr;
-          const tp1 = opt.rr >= 2 ? c.close + risk : tpFinal;
-          markers.push({ idx: i, type: 'BUY', price: c.low });
-          signals.push({ idx: i, action: 'BUY', event: opt.mode.toUpperCase() + '_BUY', price: c.close, sl: slF, tp1, tp: tpFinal });
-        } else if (sellTrig) {
-          const sl = c.high + atr * opt.atrMult;
-          const risk = Math.max(sl - c.close, atr * 0.4);
-          const slF = c.close + risk;
-          const tpFinal = c.close - risk * opt.rr;
-          const tp1 = opt.rr >= 2 ? c.close - risk : tpFinal;
-          markers.push({ idx: i, type: 'SELL', price: c.high });
-          signals.push({ idx: i, action: 'SELL', event: opt.mode.toUpperCase() + '_SELL', price: c.close, sl: slF, tp1, tp: tpFinal });
-        }
-      }
-
-      return {
-        smcTrend: trend,
-        lines: lines.slice(-30),
-        obs: obs.filter(o => !o.isbb).slice(0, opt.obLast),
-        fvgs: fvgs.filter(f => !f.mitigated).slice(0, 5),
-        emaFast, emaSlow,
-        markers: markers.slice(-30),
-        signals,
-        atr: atrArr[n - 1]
-      };
+    function updateOhlcHeader(c) {
+      const dec = decimalsFor(state.symbol);
+      const tfLabel = state.tf === 60 ? 'H1' : 'M' + state.tf;
+      document.getElementById('ohlcSymbol').textContent = `${state.symbol} · ${tfLabel}`;
+      if (!c) return;
+      document.getElementById('ohlcBar').textContent =
+        `O: ${c.o.toFixed(dec)} H: ${c.h.toFixed(dec)} L: ${c.l.toFixed(dec)} C: ${c.c.toFixed(dec)}`;
     }
 
-    function formatPrice(val) {
-      return Number(val).toFixed(SYMBOL_CFG[state.symbol].digits);
+    function evaluateSignalAndEa() {
+      const closes = state.candles.map(x => x.c);
+      const ema9 = calcEma(closes, 9);
+      const ema21 = calcEma(closes, 21);
+      const last9 = ema9[ema9.length - 1] || 0;
+      const last21 = ema21[ema21.length - 1] || 0;
+      const isBull = last9 >= last21;
+
+      const biasEl = document.getElementById('biasText');
+      biasEl.textContent = isBull ? 'BULLISH' : 'BEARISH';
+      biasEl.className = `text-sm font-bold mt-0.5 ${isBull ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      const dec = decimalsFor(state.symbol);
+      document.getElementById('signalDetail').textContent =
+        `E9 ${last9.toFixed(dec)} / E21 ${last21.toFixed(dec)}`;
+
+      const lastPrice = closes[closes.length - 1] || 0;
+      let floating = 0;
+      for (const pos of state.positions) {
+        const diff = pos.side === 'BUY' ? (lastPrice - pos.entry) : (pos.entry - lastPrice);
+        const mult = state.symbol === 'XAUUSD' ? 100 : state.symbol === 'USDJPY' ? 1000 : 100000;
+        pos.pnl = diff * mult * pos.lot;
+        floating += pos.pnl;
+      }
+
+      const eq = state.balance + floating;
+      const balEl = document.getElementById('balanceText');
+      balEl.textContent = `$${eq.toFixed(2)}`;
+      balEl.className = `text-sm font-bold ${eq >= state.balance ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      renderPositions();
     }
 
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.add('hidden'), 2500);
+    function openPosition(side) {
+      const last = state.candles[state.candles.length - 1];
+      if (!last) return;
+      if (state.positions.length >= 3) state.positions.shift();
+      state.positions.push({
+        side,
+        lot: 0.10,
+        entry: last.c,
+        pnl: 0
+      });
+      renderPositions();
+      showToast(`${side} 0.10 @ ${last.c.toFixed(decimalsFor(state.symbol))}`);
     }
 
-    function pushWebhookLog(sig, rr, risk) {
-      const payload = {
-        action: sig.action,
-        event: sig.event,
-        symbol: state.symbol,
-        timeframe: String(state.tf),
-        price: Number(formatPrice(sig.price)),
-        sl: Number(formatPrice(sig.sl)),
-        tp1: Number(formatPrice(sig.tp1)),
-        tp: Number(formatPrice(sig.tp)),
-        rr: Number(rr),
-        risk_pct: Number(risk),
-        magic: 123456,
-        trend: state.analysis.smcTrend,
-        time: new Date().toISOString()
-      };
-      state.lastJson = JSON.stringify(payload, null, 2);
-      state.logs.unshift(payload);
-      if (state.logs.length > 30) state.logs.pop();
-      renderLogs();
-    }
-
-    function renderLogs() {
-      const box = document.getElementById('webhookLog');
-      if (state.logs.length === 0) {
-        box.innerHTML = '<div class="text-slate-500 text-center py-8">Menunggu sinyal SMC + EMA...</div>';
+    function renderPositions() {
+      const box = document.getElementById('positionsBox');
+      const cnt = document.getElementById('openCount');
+      cnt.textContent = String(state.positions.length);
+      if (!state.positions.length) {
+        box.textContent = 'Belum ada posisi terbuka.';
         return;
       }
-      box.innerHTML = state.logs.map(l => {
-        const isBuy = l.action === 'BUY';
-        const badge = isBuy ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border-rose-500/30';
-        return `
-          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5 space-y-1">
-            <div class="flex items-center justify-between">
-              <span class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${badge}">${l.action} · ${l.event}</span>
-              <span class="text-[10px] text-slate-500 mono">${l.time.slice(11, 19)} UTC</span>
-            </div>
-            <div class="text-[11px] mono text-slate-300">
-              Entry: <span class="text-white">${l.price}</span> | SL: <span class="text-rose-400">${l.sl}</span><br/>
-              TP1: <span class="text-sky-400">${l.tp1}</span> | Final TP: <span class="text-emerald-400">${l.tp}</span>
-            </div>
-          </div>
-        `;
+      const dec = decimalsFor(state.symbol);
+      box.innerHTML = state.positions.map((p, idx) => {
+        const pnlCol = p.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400';
+        const sideCol = p.side === 'BUY' ? 'text-emerald-300' : 'text-rose-300';
+        return `<div class="flex items-center justify-between py-1 ${idx > 0 ? 'border-t border-slate-800/80' : ''}">
+          <span><strong class="${sideCol}">${p.side}</strong> ${p.lot.toFixed(2)} @ ${p.entry.toFixed(dec)}</span>
+          <span class="${pnlCol} font-semibold">${p.pnl >= 0 ? '+' : ''}${p.pnl.toFixed(2)}$</span>
+        </div>`;
       }).join('');
     }
 
-    function openTrade(action, eventName, entryPrice, sl, tp1, tp) {
-      const riskPct = parseFloat(document.getElementById('inpRisk').value) || 1.0;
-      const riskMoney = state.balance * (riskPct / 100);
-      const slDist = Math.abs(entryPrice - sl) || SYMBOL_CFG[state.symbol].step;
-      const lot = Math.max(0.01, Math.min(5.0, Number((riskMoney / (slDist * 1000)).toFixed(2))));
-
-      state.positions.push({ id: Date.now() + Math.random(), action, event: eventName, lot, entry: entryPrice, sl, tp1, tp, tp1Hit: false, pnl: 0 });
-      renderTables();
-    }
-
-    function updatePositions(candle) {
-      let changed = false;
-      for (let i = state.positions.length - 1; i >= 0; i--) {
-        const p = state.positions[i];
-        const mult = p.lot * 1000;
-        let hit = null, closePrice = candle.close;
-        if (p.action === 'BUY') {
-          if (!p.tp1Hit && candle.high >= p.tp1) p.tp1Hit = true;
-          if (candle.low <= p.sl) { hit = 'SL'; closePrice = p.sl; }
-          else if (candle.high >= p.tp) { hit = 'TP'; closePrice = p.tp; }
-          p.pnl = (closePrice - p.entry) * mult;
-        } else {
-          if (!p.tp1Hit && candle.low <= p.tp1) p.tp1Hit = true;
-          if (candle.high >= p.sl) { hit = 'SL'; closePrice = p.sl; }
-          else if (candle.low <= p.tp) { hit = 'TP'; closePrice = p.tp; }
-          p.pnl = (p.entry - closePrice) * mult;
-        }
-        if (hit) {
-          state.balance += p.pnl;
-          state.history.unshift({ ...p, closePrice, status: hit });
-          state.positions.splice(i, 1);
-          changed = true;
-        }
-      }
-      if (changed) renderTables();
-    }
-
-    function renderTables() {
-      const openBody = document.getElementById('openPositionsBody');
-      const histBody = document.getElementById('historyBody');
-      document.getElementById('openCount').textContent = state.positions.length;
-      document.getElementById('histCount').textContent = state.history.length;
-
-      if (state.positions.length === 0) {
-        openBody.innerHTML = '<tr><td colspan="8" class="px-3 py-4 text-center text-slate-500 font-sans">Belum ada posisi terbuka.</td></tr>';
-      } else {
-        openBody.innerHTML = state.positions.map(p => `
-          <tr>
-            <td class="px-3 py-2 font-semibold ${p.action === 'BUY' ? 'text-emerald-400' : 'text-rose-400'}">${p.action}</td>
-            <td class="px-3 py-2 text-slate-300">${p.event}</td>
-            <td class="px-3 py-2">${p.lot.toFixed(2)}</td>
-            <td class="px-3 py-2">${formatPrice(p.entry)}</td>
-            <td class="px-3 py-2 text-rose-400">${formatPrice(p.sl)}</td>
-            <td class="px-3 py-2 text-emerald-400">${formatPrice(p.tp1)} / ${formatPrice(p.tp)}</td>
-            <td class="px-3 py-2 ${p.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${p.pnl >= 0 ? '+' : ''}$${p.pnl.toFixed(2)}</td>
-            <td class="px-3 py-2 text-right"><button data-close-id="${p.id}" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">Close</button></td>
-          </tr>
-        `).join('');
-      }
-
-      if (state.history.length === 0) {
-        histBody.innerHTML = '<tr><td colspan="7" class="px-3 py-4 text-center text-slate-500 font-sans">Belum ada riwayat trade.</td></tr>';
-      } else {
-        histBody.innerHTML = state.history.slice(0, 30).map(h => `
-          <tr>
-            <td class="px-3 py-2 font-semibold ${h.action === 'BUY' ? 'text-emerald-400' : 'text-rose-400'}">${h.action}</td>
-            <td class="px-3 py-2 text-slate-300">${h.event}</td>
-            <td class="px-3 py-2">${h.lot.toFixed(2)}</td>
-            <td class="px-3 py-2">${formatPrice(h.entry)}</td>
-            <td class="px-3 py-2">${formatPrice(h.closePrice)}</td>
-            <td class="px-3 py-2"><span class="px-1.5 py-0.5 rounded text-[10px] ${h.status === 'TP' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}">${h.status}</span></td>
-            <td class="px-3 py-2 text-right ${h.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${h.pnl >= 0 ? '+' : ''}$${h.pnl.toFixed(2)}</td>
-          </tr>
-        `).join('');
-      }
-
-      const wins = state.history.filter(h => h.pnl > 0).length;
-      const wr = state.history.length ? Math.round((wins / state.history.length) * 100) : 0;
-      const unreal = state.positions.reduce((a, b) => a + b.pnl, 0);
-      document.getElementById('statBalance').textContent = '$' + state.balance.toFixed(2);
-      document.getElementById('statEquity').textContent = '$' + (state.balance + unreal).toFixed(2);
-      document.getElementById('statWinrate').textContent = `${wr}% (${state.history.length})`;
-    }
-
-    function processBar(isNewStep = true) {
-      const slice = state.candles.slice(0, state.visibleCount);
-      const opt = {
-        mode: document.getElementById('inpSignalMode').value,
-        emaFastLen: parseInt(document.getElementById('inpEmaFast').value, 10) || 5,
-        emaSlowLen: parseInt(document.getElementById('inpEmaSlow').value, 10) || 13,
-        rr: parseFloat(document.getElementById('inpRR').value) || 3.0,
-        atrMult: parseFloat(document.getElementById('inpAtrMult').value) || 0.5,
-        obLast: parseInt(document.getElementById('inpObLast').value, 10) || 5,
-      };
-      state.analysis = analyzeUnified(slice, opt);
-
-      const trendEl = document.getElementById('statTrend');
-      if (state.analysis.smcTrend === 1) { trendEl.textContent = 'BULLISH'; trendEl.className = 'text-sm font-semibold text-emerald-400'; }
-      else if (state.analysis.smcTrend === -1) { trendEl.textContent = 'BEARISH'; trendEl.className = 'text-sm font-semibold text-rose-400'; }
-      else { trendEl.textContent = 'NEUTRAL'; trendEl.className = 'text-sm font-semibold text-slate-400'; }
-
-      if (isNewStep) {
-        updatePositions(slice[slice.length - 1]);
-        const curIdx = slice.length - 1;
-        const barSigs = state.analysis.signals.filter(s => s.idx === curIdx);
-        const risk = parseFloat(document.getElementById('inpRisk').value) || 1.0;
-        for (const sig of barSigs) {
-          document.getElementById('statEvent').textContent = sig.event;
-          pushWebhookLog(sig, opt.rr, risk);
-          if (state.eaActive && state.positions.length < 3) {
-            openTrade(sig.action, sig.event, sig.price, sig.sl, sig.tp1, sig.tp);
-          }
-        }
-      }
-      renderTables();
+    function stepForward() {
+      if (!state.candles.length) initSimulation();
+      const prev = state.candles[state.candles.length - 1];
+      const next = makeCandle(prev.c, state.symbol);
+      state.candles.push(next);
+      if (state.candles.length > 80) state.candles.shift();
+      state.tickCount += 1;
+      document.getElementById('tickCounter').textContent = `Tick: ${state.tickCount}`;
+      updateOhlcHeader(state.hoverIdx >= 0 ? state.candles[state.hoverIdx] : next);
+      evaluateSignalAndEa();
       drawChart();
+    }
+
+    function startPlay() {
+      stopPlay();
+      state.playing = true;
+      document.getElementById('playPauseBtn').textContent = 'Pause';
+      state.playTimer = setInterval(stepForward, state.speedMs);
+    }
+
+    function stopPlay() {
+      state.playing = false;
+      document.getElementById('playPauseBtn').textContent = 'Play';
+      clearInterval(state.playTimer);
+    }
+
+    function autoLiveTick() {
+      const chk = document.getElementById('chkAutoMt5');
+      const badge = document.getElementById('feedBadge');
+      const status = document.getElementById('statusText');
+      if (!chk || !chk.checked) {
+        badge.textContent = 'PAUSED';
+        badge.className = 'px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-semibold';
+        status.textContent = 'Auto-Live 3s nonaktif';
+        return;
+      }
+      if (!state.candles.length) initSimulation();
+      const last = state.candles[state.candles.length - 1];
+      const dec = decimalsFor(state.symbol);
+      const stepScale = state.symbol === 'XAUUSD' ? 0.5 : state.symbol === 'USDJPY' ? 0.03 : 0.0002;
+      const nextClose = Number(Math.max(0.0001, last.c + (Math.random() - 0.5) * stepScale * 2).toFixed(dec));
+      last.c = nextClose;
+      last.h = Number(Math.max(last.h, nextClose).toFixed(dec));
+      last.l = Number(Math.min(last.l, nextClose).toFixed(dec));
+      last.t = Date.now();
+
+      if (state.eaActive && state.tickCount % 8 === 0 && state.positions.length === 0) {
+        const closes = state.candles.map(x => x.c);
+        const e9 = calcEma(closes, 9);
+        const e21 = calcEma(closes, 21);
+        openPosition(e9[e9.length - 1] >= e21[e21.length - 1] ? 'BUY' : 'SELL');
+      }
+
+      state.tickCount += 1;
+      document.getElementById('tickCounter').textContent = `Tick: ${state.tickCount}`;
+      updateOhlcHeader(state.hoverIdx >= 0 ? state.candles[state.hoverIdx] : last);
+      evaluateSignalAndEa();
+      drawChart();
+
+      badge.textContent = 'AUTO LIVE 3S';
+      badge.className = 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold';
+      status.textContent = `Live ${new Date().toLocaleTimeString('id-ID')}`;
+    }
+
+    function startAutoLive3s() {
+      clearInterval(state.liveTimer);
+      autoLiveTick();
+      state.liveTimer = setInterval(autoLiveTick, 3000);
     }
 
     function drawChart() {
       const canvas = document.getElementById('smcCanvas');
-      const rect = canvas.parentElement.getBoundingClientRect();
+      if (!canvas) return;
       const dpr = window.devicePixelRatio || 1;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(240, Math.floor(rect.width));
+      const h = Math.max(180, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+
       const ctx = canvas.getContext('2d');
+      ctx.save();
       ctx.scale(dpr, dpr);
-      const W = rect.width, H = rect.height;
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect(0, 0, W, H);
+      ctx.clearRect(0, 0, w, h);
 
-      const slice = state.candles.slice(0, state.visibleCount);
-      if (slice.length === 0) return;
-
-      const viewBars = Math.min(slice.length, 95);
-      const startIdx = slice.length - viewBars;
-      const view = slice.slice(startIdx);
-
-      let minP = Infinity, maxP = -Infinity;
-      for (const c of view) { if (c.low < minP) minP = c.low; if (c.high > maxP) maxP = c.high; }
-      const pad = (maxP - minP) * 0.14 || SYMBOL_CFG[state.symbol].step;
-      minP -= pad; maxP += pad;
-
-      const rightMargin = 68, chartW = W - rightMargin, barW = chartW / view.length;
-      const yOf = p => H - ((p - minP) / (maxP - minP)) * (H - 24) - 12;
-      const xOf = gi => (gi - startIdx + 0.5) * barW;
-
-      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1; ctx.font = '10px JetBrains Mono, monospace'; ctx.fillStyle = '#64748b';
-      for (let g = 0; g <= 4; g++) {
-        const p = minP + ((maxP - minP) * g) / 4, y = yOf(p);
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(chartW, y); ctx.stroke();
-        ctx.fillText(formatPrice(p), chartW + 6, y + 3);
-      }
-
-      const showFVG = document.getElementById('chkFVG').checked;
-      const showOB = document.getElementById('chkOB').checked;
-      const showSwing = document.getElementById('chkSwing').checked;
-      const showEma = document.getElementById('chkEma').checked;
-      const colorCandles = document.getElementById('chkCandleCss').checked;
-
-      if (showFVG && state.analysis) {
-        for (const f of state.analysis.fvgs) {
-          const x1 = Math.max(0, xOf(f.startIdx));
-          ctx.fillStyle = f.bull ? 'rgba(8, 153, 129, 0.15)' : 'rgba(242, 54, 69, 0.15)';
-          ctx.fillRect(x1, yOf(f.top), chartW - x1, yOf(f.btm) - yOf(f.top));
-        }
-      }
-
-      if (showOB && state.analysis) {
-        const totVol = state.analysis.obs.reduce((a, b) => a + b.vol, 0) || 1;
-        for (const ob of state.analysis.obs) {
-          const x1 = Math.max(0, xOf(ob.startIdx));
-          const yTop = yOf(ob.top), yBtm = yOf(ob.btm), yAvg = yOf(ob.avg);
-          ctx.fillStyle = ob.bull ? 'rgba(8, 153, 129, 0.16)' : 'rgba(242, 54, 69, 0.16)';
-          ctx.fillRect(x1, yTop, chartW - x1, yBtm - yTop);
-          const actW = Math.min(44, (chartW - x1) * 0.35);
-          ctx.fillStyle = 'rgba(8, 153, 129, 0.45)'; ctx.fillRect(x1, yTop, actW * ob.bullRatio, yAvg - yTop);
-          ctx.fillStyle = 'rgba(242, 54, 69, 0.45)'; ctx.fillRect(x1, yAvg, actW * (1 - ob.bullRatio), yBtm - yAvg);
-          ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = ob.bull ? '#089981' : '#f23645';
-          ctx.beginPath(); ctx.moveTo(x1, yAvg); ctx.lineTo(chartW, yAvg); ctx.stroke(); ctx.restore();
-          ctx.fillStyle = ob.bull ? '#34d399' : '#fb7185';
-          ctx.fillText(`${ob.vol} (${Math.floor((ob.vol / totVol) * 100)}%)`, chartW - 76, yAvg - 3);
-        }
-      }
-
-      const bodyW = Math.max(2, barW * 0.65);
-      for (let i = 0; i < view.length; i++) {
-        const c = view[i], x = (i + 0.5) * barW;
-        let col = c.close >= c.open ? '#089981' : '#f23645';
-        if (colorCandles && state.analysis && state.analysis.smcTrend !== 0) {
-          col = state.analysis.smcTrend === 1 ? '#089981' : '#f23645';
-        }
-        ctx.strokeStyle = col; ctx.fillStyle = col;
-        ctx.beginPath(); ctx.moveTo(x, yOf(c.high)); ctx.lineTo(x, yOf(c.low)); ctx.stroke();
-        const yO = yOf(c.open), yC = yOf(c.close);
-        ctx.fillRect(x - bodyW / 2, Math.min(yO, yC), bodyW, Math.max(1.5, Math.abs(yC - yO)));
-      }
-
-      if (showEma && state.analysis && state.analysis.emaFast.length === slice.length) {
-        ctx.lineWidth = 1.4;
-        ctx.strokeStyle = '#22c55e';
-        ctx.beginPath();
-        for (let i = 0; i < view.length; i++) {
-          const x = (i + 0.5) * barW, y = yOf(state.analysis.emaFast[startIdx + i]);
-          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-
-        ctx.strokeStyle = '#f97316';
-        ctx.beginPath();
-        for (let i = 0; i < view.length; i++) {
-          const x = (i + 0.5) * barW, y = yOf(state.analysis.emaSlow[startIdx + i]);
-          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      }
-
-      if (showSwing && state.analysis) {
-        for (const ln of state.analysis.lines) {
-          if (ln.x2 < startIdx) continue;
-          const x1 = Math.max(0, xOf(ln.x1)), x2 = xOf(ln.x2), y = yOf(ln.y);
-          ctx.save();
-          if (ln.style === 'dashed') ctx.setLineDash([5, 4]);
-          else if (ln.style === 'dotted') ctx.setLineDash([2, 3]);
-          ctx.strokeStyle = ln.bull ? '#089981' : '#f23645';
-          ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
-          ctx.restore();
-          ctx.fillStyle = ln.bull ? '#34d399' : '#fb7185';
-          ctx.fillText(ln.txt, (x1 + x2) / 2 - 12, ln.bull ? y - 4 : y + 11);
-        }
-      }
-
-      if (state.analysis) {
-        for (const m of state.analysis.markers) {
-          if (m.idx < startIdx) continue;
-          const x = xOf(m.idx), y = yOf(m.price);
-          ctx.fillStyle = m.type === 'BUY' ? '#22c55e' : '#ef4444';
-          ctx.fillRect(x - 14, m.type === 'BUY' ? y + 6 : y - 20, 28, 14);
-          ctx.fillStyle = '#ffffff';
-          ctx.fillText(m.type, x - 11, m.type === 'BUY' ? y + 16 : y - 10);
-        }
-      }
-
-      for (const p of state.positions) {
-        ctx.save(); ctx.setLineDash([3, 3]);
-        ctx.strokeStyle = '#fb7185'; ctx.beginPath(); ctx.moveTo(0, yOf(p.sl)); ctx.lineTo(chartW, yOf(p.sl)); ctx.stroke();
-        ctx.strokeStyle = '#38bdf8'; ctx.beginPath(); ctx.moveTo(0, yOf(p.tp1)); ctx.lineTo(chartW, yOf(p.tp1)); ctx.stroke();
-        ctx.strokeStyle = '#34d399'; ctx.beginPath(); ctx.moveTo(0, yOf(p.tp)); ctx.lineTo(chartW, yOf(p.tp)); ctx.stroke();
+      const list = state.candles;
+      if (!list.length) {
         ctx.restore();
-      }
-
-      const disp = (state.hoverIdx >= 0 && state.hoverIdx < view.length) ? view[state.hoverIdx] : view[view.length - 1];
-      document.getElementById('ohlcReadout').textContent = `O: ${formatPrice(disp.open)}  H: ${formatPrice(disp.high)}  L: ${formatPrice(disp.low)}  C: ${formatPrice(disp.close)}`;
-    }
-
-    function initSimulation() {
-      stopPlay();
-      state.candles = generateCandles(state.symbol, state.tf, 260);
-      state.visibleCount = 110;
-      state.balance = 10000;
-      state.positions = []; state.history = []; state.logs = [];
-      document.getElementById('ohlcSymbol').textContent = `${state.symbol} · ${document.getElementById('tfSelect').selectedOptions[0].text}`;
-      document.getElementById('statEvent').textContent = '-';
-      renderLogs();
-      processBar(false);
-    }
-
-    function stepForward() {
-      if (state.visibleCount >= state.candles.length) { stopPlay(); showToast('Simulasi selesai.'); return; }
-      state.visibleCount++;
-      processBar(true);
-    }
-    function startPlay() { if (state.playing) return; state.playing = true; document.getElementById('playPauseText').textContent = 'Pause'; state.timer = setInterval(stepForward, state.speedMs); }
-    function stopPlay() { state.playing = false; clearInterval(state.timer); state.timer = null; document.getElementById('playPauseText').textContent = 'Play'; }
-
-    async function fetchPublicLive(silent = false) {
-      const cfg = SYMBOL_CFG[state.symbol];
-      if (!cfg || !cfg.binance) {
-        if (!silent) showToast('Pair ' + state.symbol + ' belum tersedia di feed publik, gunakan BTCUSDT/ETHUSDT/SOLUSDT/XAUUSD/EURUSD.');
         return;
       }
-      const interval = TF_BINANCE[state.tf] || '15m';
-      const url = `https://data-api.binance.vision/api/v3/klines?symbol=${cfg.binance}&interval=${interval}&limit=200`;
-      try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const rows = await res.json();
-        if (!Array.isArray(rows) || rows.length < 20) throw new Error('Data candle kosong');
-        stopPlay();
-        const prevLen = state.candles.length;
-        state.candles = rows.map(r => ({
-          time: Math.floor(r[0] / 1000),
-          open: Number(r[1]),
-          high: Number(r[2]),
-          low: Number(r[3]),
-          close: Number(r[4]),
-          volume: Math.round(Number(r[5]) || 100)
-        }));
-        state.visibleCount = state.candles.length;
-        state.liveMode = 'public';
-        const badge = document.getElementById('feedBadge');
-        badge.textContent = 'LIVE MARKET';
-        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium';
-        processBar(prevLen > 0 && state.candles.length > 0);
-        if (!silent) showToast(`Live market aktif: ${state.symbol} (${interval})`);
-      } catch (err) {
-        if (!silent) showToast('Gagal memuat live feed: ' + err.message);
+
+      const padL = 8;
+      const padR = 54;
+      const padT = 14;
+      const padB = 18;
+      const chartW = Math.max(60, w - padL - padR);
+      const chartH = Math.max(60, h - padT - padB);
+
+      let minP = Infinity;
+      let maxP = -Infinity;
+      for (const c of list) {
+        if (c.l < minP) minP = c.l;
+        if (c.h > maxP) maxP = c.h;
       }
+      if (maxP === minP) {
+        maxP += 0.001;
+        minP -= 0.001;
+      }
+      const span = maxP - minP;
+      const priceToY = p => padT + (1 - (p - minP) / span) * chartH;
+
+      const dec = decimalsFor(state.symbol);
+      const showGrid = document.getElementById('chkGrid')?.checked ?? true;
+      ctx.font = '10px monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+
+      for (let i = 0; i <= 4; i++) {
+        const ratio = i / 4;
+        const y = padT + ratio * chartH;
+        const priceVal = maxP - ratio * span;
+        if (showGrid) {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + chartW, y);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(priceVal.toFixed(dec), padL + chartW + 4, y);
+      }
+
+      const slotW = chartW / list.length;
+      const bodyW = Math.max(2, Math.min(10, slotW * 0.65));
+
+      for (let i = 0; i < list.length; i++) {
+        const c = list[i];
+        const xCenter = padL + i * slotW + slotW / 2;
+        const yOpen = priceToY(c.o);
+        const yClose = priceToY(c.c);
+        const yHigh = priceToY(c.h);
+        const yLow = priceToY(c.l);
+        const bull = c.c >= c.o;
+        const col = bull ? '#10b981' : '#f43f5e';
+
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(xCenter, yHigh);
+        ctx.lineTo(xCenter, yLow);
+        ctx.stroke();
+
+        ctx.fillStyle = col;
+        const top = Math.min(yOpen, yClose);
+        const height = Math.max(1.5, Math.abs(yClose - yOpen));
+        ctx.fillRect(xCenter - bodyW / 2, top, bodyW, height);
+      }
+
+      const showEma = document.getElementById('chkEma')?.checked ?? true;
+      if (showEma && list.length > 1) {
+        const closes = list.map(x => x.c);
+        const ema9 = calcEma(closes, 9);
+        const ema21 = calcEma(closes, 21);
+
+        const drawLine = (arr, color) => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          arr.forEach((val, idx) => {
+            const x = padL + idx * slotW + slotW / 2;
+            const y = priceToY(val);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        };
+
+        drawLine(ema9, '#38bdf8');
+        drawLine(ema21, '#f59e0b');
+      }
+
+      const lastC = list[list.length - 1];
+      const lastY = priceToY(lastC.c);
+      const lastCol = lastC.c >= lastC.o ? '#10b981' : '#f43f5e';
+      ctx.fillStyle = lastCol;
+      ctx.fillRect(padL + chartW + 1, lastY - 9, padR - 2, 18);
+      ctx.fillStyle = '#04130d';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText(lastC.c.toFixed(dec), padL + chartW + 4, lastY);
+
+      ctx.restore();
     }
-
-    async function syncMt5Live() {
-      const base = document.getElementById('mt5BridgeUrl').value.trim().replace(/\/+$/, '');
-      if (!base) { showToast('Masukkan URL MT5 Bridge atau pakai Import MT5 CSV.'); return; }
-      try {
-        const res = await fetch(`${base}/mt5/rates?symbol=${encodeURIComponent(state.symbol)}&tf=${state.tf}&count=220`);
-        const data = await res.json();
-        if (!data.ok || !Array.isArray(data.candles) || data.candles.length < 20) throw new Error(data.error || 'Data MT5 tidak valid');
-        stopPlay();
-        state.candles = data.candles;
-        state.visibleCount = data.candles.length;
-        if (data.balance) state.balance = data.balance;
-        const badge = document.getElementById('feedBadge');
-        badge.textContent = 'MT5 LIVE';
-        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium';
-        processBar(false);
-        showToast(`MT5 Live tersinkron (${data.candles.length} candle)`);
-      } catch (err) {
-  if (base.includes('mt5-bridge-anda.com')) {
-    state.liveMode = 'public';
-    fetchPublicLive(true);
-    return;
-  }
-  showToast('Gagal terhubung ke MT5 Bridge: ' + err.message);
-    }
-    
-
-    document.getElementById('livePublicBtn').addEventListener('click', () => {
-      fetchPublicLive(false);
-      document.getElementById('chkAutoMt5').checked = true;
-      clearInterval(state.mt5Timer);
-      state.mt5Timer = setInterval(() => fetchPublicLive(true), 3000);
-    function startAutoLive3s() {
-  const chk = document.getElementById('chkAutoMt5');
-  const bridgeInput = document.getElementById('mt5BridgeUrl');
-  clearInterval(state.mt5Timer);
-
-  if (!chk || !chk.checked) return;
-
-  const rawUrl = bridgeInput ? bridgeInput.value.trim() : '';
-  const hasRealBridge = rawUrl !== '' && !rawUrl.includes('mt5-bridge-anda.com');
-
-  if (hasRealBridge && state.liveMode !== 'public') {
-    syncMt5Live();
-    state.mt5Timer = setInterval(syncMt5Live, 3000);
-      } else {
-      state.liveMode = 'public';
-      fetchPublicLive(false);
-      state.mt5Timer = setInterval(() => fetchPublicLive(true), 3000);
-    }
-  }
-
-  document.getElementById('chkAutoMt5').addEventListener('change', startAutoLive3s);
-  
-    startAutoLive3s();      
-
-    document.getElementById('playPauseBtn').addEventListener('click', () => state.playing ? stopPlay() : startPlay());
-    document.getElementById('stepBtn').addEventListener('click', () => { stopPlay(); stepForward(); });
-    document.getElementById('speedBtn').addEventListener('click', () => {
-      if (state.speedLabel === '1x') { state.speedLabel = '3x'; state.speedMs = 240; }
-      else if (state.speedLabel === '3x') { state.speedLabel = '5x'; state.speedMs = 110; }
-      else { state.speedLabel = '1x'; state.speedMs = 650; }
-      document.getElementById('speedBtn').textContent = state.speedLabel;
-      if (state.playing) { stopPlay(); startPlay(); }
-    });
-    document.getElementById('resetBtn').addEventListener('click', initSimulation);
-    document.getElementById('symbolSelect').addEventListener('change', e => {
-      state.symbol = e.target.value;
-      document.getElementById('ohlcSymbol').textContent = `${state.symbol} · ${document.getElementById('tfSelect').selectedOptions[0].text}`;
-      if (state.liveMode === 'public') fetchPublicLive(false); else initSimulation();
-    });
-    document.getElementById('tfSelect').addEventListener('change', e => {
-      state.tf = parseInt(e.target.value, 10);
-      document.getElementById('ohlcSymbol').textContent = `${state.symbol} · ${document.getElementById('tfSelect').selectedOptions[0].text}`;
-      if (state.liveMode === 'public') fetchPublicLive(false); else initSimulation();
-    });
-
-    ['chkSwing', 'chkOB', 'chkEma', 'chkFVG', 'chkCandleCss', 'inpSignalMode', 'inpEmaFast', 'inpEmaSlow', 'inpRR', 'inpAtrMult', 'inpObLast'].forEach(id => {
-      document.getElementById(id).addEventListener('change', () => processBar(false));
-    });
 
     document.getElementById('toggleEaBtn').addEventListener('click', () => {
       state.eaActive = !state.eaActive;
-      document.getElementById('toggleEaBtn').className = state.eaActive ? 'w-11 h-6 rounded-full bg-emerald-600 p-0.5 transition flex items-center justify-end' : 'w-11 h-6 rounded-full bg-slate-700 p-0.5 transition flex items-center justify-start';
-      document.getElementById('eaStatusLabel').textContent = state.eaActive ? 'ACTIVE' : 'PAUSED';
-      document.getElementById('eaStatusLabel').className = state.eaActive ? 'text-xs font-semibold text-emerald-400' : 'text-xs font-semibold text-slate-400';
-    });
-
-    document.getElementById('manualBuyBtn').addEventListener('click', () => {
-      const c = state.candles[state.visibleCount - 1], rr = parseFloat(document.getElementById('inpRR').value) || 3.0;
-      const dist = (state.analysis?.atr || SYMBOL_CFG[state.symbol].step) * 1.2;
-      openTrade('BUY', 'MANUAL', c.close, c.close - dist, c.close + dist, c.close + dist * rr);
-    });
-    document.getElementById('manualSellBtn').addEventListener('click', () => {
-      const c = state.candles[state.visibleCount - 1], rr = parseFloat(document.getElementById('inpRR').value) || 3.0;
-      const dist = (state.analysis?.atr || SYMBOL_CFG[state.symbol].step) * 1.2;
-      openTrade('SELL', 'MANUAL', c.close, c.close + dist, c.close - dist, c.close - dist * rr);
-    });
-
-    document.getElementById('openPositionsBody').addEventListener('click', e => {
-      const btn = e.target.closest('button[data-close-id]');
-      if (!btn) return;
-      const idx = state.positions.findIndex(p => p.id === Number(btn.dataset.closeId));
-      if (idx >= 0) {
-        const p = state.positions[idx], c = state.candles[state.visibleCount - 1];
-        state.balance += p.pnl; state.history.unshift({ ...p, closePrice: c.close, status: 'MANUAL' });
-        state.positions.splice(idx, 1); renderTables(); drawChart();
+      const btn = document.getElementById('toggleEaBtn');
+      const knob = document.getElementById('eaKnob');
+      const txt = document.getElementById('eaStatusText');
+      if (state.eaActive) {
+        btn.className = 'w-11 h-6 rounded-full bg-emerald-500 relative transition';
+        knob.className = 'w-5 h-5 rounded-full bg-white absolute top-0.5 right-0.5 transition';
+        txt.textContent = 'ACTIVE';
+        txt.className = 'text-sm font-bold text-emerald-400 mt-0.5';
+      } else {
+        btn.className = 'w-11 h-6 rounded-full bg-slate-700 relative transition';
+        knob.className = 'w-5 h-5 rounded-full bg-white absolute top-0.5 left-0.5 transition';
+        txt.textContent = 'OFF';
+        txt.className = 'text-sm font-bold text-slate-400 mt-0.5';
       }
+      showToast(`Auto EA ${state.eaActive ? 'ACTIVE' : 'OFF'}`);
     });
 
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const tab = btn.dataset.tab;
-        document.querySelectorAll('.tab-btn').forEach(b => b.className = b === btn ? 'tab-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 text-white' : 'tab-btn px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white');
-        document.getElementById('tabOpen').classList.toggle('hidden', tab !== 'open');
-        document.getElementById('tabHistory').classList.toggle('hidden', tab !== 'history');
-      });
-    });
+    document.getElementById('chkAutoMt5').addEventListener('change', startAutoLive3s);
+    document.getElementById('chkEma').addEventListener('change', drawChart);
+    document.getElementById('chkGrid').addEventListener('change', drawChart);
 
-    document.getElementById('copyJsonBtn').addEventListener('click', () => {
-      if (!state.lastJson) { showToast('Belum ada payload JSON'); return; }
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(state.lastJson).then(() => showToast('JSON disalin'));
-      else { const t = document.createElement('textarea'); t.value = state.lastJson; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); showToast('JSON disalin'); }
-    });
-
-    const modal = document.getElementById('importModal');
-    document.getElementById('importBtn').addEventListener('click', () => modal.classList.remove('hidden'));
-    document.getElementById('closeImportModal').addEventListener('click', () => modal.classList.add('hidden'));
-    document.getElementById('cancelImportBtn').addEventListener('click', () => modal.classList.add('hidden'));
-    document.getElementById('applyImportBtn').addEventListener('click', () => {
-      const raw = document.getElementById('importTextarea').value.trim();
-      const errEl = document.getElementById('importError');
-      errEl.classList.add('hidden');
-      try {
-        let parsed = [];
-        if (raw.startsWith('[')) {
-          parsed = JSON.parse(raw).map(r => ({ time: Number(r.time) || 0, open: Number(r.open), high: Number(r.high), low: Number(r.low), close: Number(r.close), volume: Number(r.volume) || 1000 }));
-        } else {
-          for (const line of raw.split(/\r?\n/).filter(Boolean)) {
-            const lower = line.toLowerCase();
-            if (lower.startsWith('time') || lower.startsWith('<date>')) continue;
-            const cols = line.includes('\t') ? line.split('\t') : line.split(',');
-            if (cols.length >= 6 && (cols[0].includes('.') || cols[0].includes('-'))) {
-              const ts = Math.floor(Date.parse(cols[0].replace(/\./g, '-') + 'T' + cols[1] + 'Z') / 1000) || 0;
-              const o = Number(cols[2]), h = Number(cols[3]), l = Number(cols[4]), c = Number(cols[5]), v = Number(cols[6]) || 1000;
-              if (!isNaN(o) && !isNaN(h) && !isNaN(l) && !isNaN(c)) parsed.push({ time: ts, open: o, high: h, low: l, close: c, volume: v });
-            } else {
-              const [t, o, h, l, c, v] = cols.map(x => Number(x.trim()));
-              if (!isNaN(o) && !isNaN(h) && !isNaN(l) && !isNaN(c)) parsed.push({ time: t || 0, open: o, high: h, low: l, close: c, volume: v || 1000 });
-            }
-          }
-        }
-        if (parsed.length < 20) throw new Error('Minimal 20 candle valid diperlukan.');
-        stopPlay();
-        state.candles = parsed; state.visibleCount = parsed.length;
-        state.positions = []; state.history = []; state.logs = [];
-        const badge = document.getElementById('feedBadge');
-        badge.textContent = 'MT5 CSV';
-        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 font-medium';
-        renderLogs(); processBar(false); modal.classList.add('hidden');
-        showToast(`Berhasil memuat ${parsed.length} candle MT5.`);
-      } catch (err) {
-        errEl.textContent = err.message; errEl.classList.remove('hidden');
-      }
-    });
-
-    const canvasEl = document.getElementById('smcCanvas');
-    canvasEl.addEventListener('mousemove', e => {
-      const rect = canvasEl.getBoundingClientRect(), x = e.clientX - rect.left, chartW = rect.width - 68, viewLen = Math.min(state.visibleCount, 95);
-      state.hoverIdx = (x >= 0 && x <= chartW && viewLen > 0) ? Math.min(viewLen - 1, Math.max(0, Math.floor((x / chartW) * viewLen))) : -1;
-      drawChart();
-    });
-      canvasEl.addEventListener('mouseleave', () => { state.hoverIdx = -1; drawChart(); });
-  window.addEventListener('resize', drawChart);
-
-  initSimulation();
- 
-</script>
-</body>
-</html>
+    document.getElementById('symbolSelect').addEventListener('change', e => {
+      state.symbol = e.target.val
 
