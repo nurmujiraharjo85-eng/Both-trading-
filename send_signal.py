@@ -27,8 +27,8 @@ def send_telegram_message(message: str) -> None:
 
 if __name__ == "__main__":
     custom_text = " ".join(sys.argv[1:]).strip()
+    
     signal_text = custom_text or (
-                signal_text = custom_text or (
             "<b>⚡ SCALPER SIGNAL (M1)</b>\n"
             "Pair: <b>XAUUSD</b> | Arah: <b>🟢 BUY</b>\n"
             "────────────────────\n"
