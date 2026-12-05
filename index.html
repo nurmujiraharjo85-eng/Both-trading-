@@ -991,23 +991,16 @@
   if (hasRealBridge && state.liveMode !== 'public') {
     syncMt5Live();
     state.mt5Timer = setInterval(syncMt5Live, 3000);
-  } else {
-    state.liveMode = 'public';
-    fetchPublicLive(false);
-    state.mt5Timer = setInterval(() => fetchPublicLive(true), 3000);
+      } else {
+      state.liveMode = 'public';
+      fetchPublicLive(false);
+      state.mt5Timer = setInterval(() => fetchPublicLive(true), 3000);
+    }
   }
-}
 
-document.getElementById('chkAutoMt5').addEventListener('change', startAutoLive3s);
-startAutoLive3s();
+  document.getElementById('chkAutoMt5').addEventListener('change', startAutoLive3s);
   
-          state.mt5Timer = setInterval(syncMt5Live, 3000);
-        } else {
-          fetchPublicLive(false);
-          state.mt5Timer = setInterval(() => fetchPublicLive(true), 3000);
-        }
-      }
-    });
+    startAutoLive3s();      
 
     document.getElementById('playPauseBtn').addEventListener('click', () => state.playing ? stopPlay() : startPlay());
     document.getElementById('stepBtn').addEventListener('click', () => { stopPlay(); stepForward(); });
